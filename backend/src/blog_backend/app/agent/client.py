@@ -22,38 +22,23 @@ class client:
             timeout=60
         )
 
-    async def think(self,prompts : dict[str,str]):
-        if not prompts.get("user") :
-            raise ValueError("user prompt can't be NULL")
+    async def think(self,prompts : list,tools,effort="high"):
         if not self.model :
             raise ValueError("model can't be NULL")
         
         response = await self._client.responses.create(
             model=self.model,
-            input=prompts["user"],
-            instructions=prompts["system"] or None,
+            input=prompts,
             stream=True,
             reasoning={
-                "effort" : "low"
+                "effort" : effort # type: ignore
             },
+            tools=tools
             # temperature=0.5
-        )
+        ) # type: ignore
 
-        output : list[str] = []
-        reasoning : list[str] = []    
-        info = {}    
+
         async for chunk in response:
-            if chunk.type == "response.reasoning_text.delta":
-                reasoning.append(chunk.delta)
-            if chunk.type == "response.output_text.delta":
-                output.append(chunk.delta)
             if chunk.type == "response.completed":
-                final_res = chunk.response
-                usage = final_res.usage
-                model = final_res.model
-                status = final_res.status
-                info["model"] = model
-                info["status"] = status
-                info["usage"] = usage
-        return reasoning,output,info
+                return chunk.response
         

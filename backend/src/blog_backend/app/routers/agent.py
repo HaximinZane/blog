@@ -2,12 +2,13 @@ from fastapi import APIRouter,Depends,HTTPException
 from ..agent.service import generate_text,llm_read_post
 from ..core.database import get_conn
 from ..services.post_service import get_public_post
+from ..agent.runtime import run
 
 router = APIRouter(prefix="/api/v1/agent",tags=["Agent"])
 
 @router.post("/text")
-async def agent_text(message:dict[str,str]):
-    return await generate_text(message=message)
+async def agent_text(message:str):
+    return await run(message)
 
 @router.post("/posts/{post_id}/ask")
 async def agent_post_ask(message:dict[str,str],post_id:int,conn=Depends(get_conn)):
@@ -20,3 +21,4 @@ async def agent_post_ask(message:dict[str,str],post_id:int,conn=Depends(get_conn
     message["user"] += '\n' + str(row)
     result =  await llm_read_post(message=message)
     return {"ok":True,"data":result}
+

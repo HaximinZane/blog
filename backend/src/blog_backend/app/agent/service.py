@@ -52,7 +52,7 @@ async def generate_text(message):
 # """
 #     yield response
     
-async def llm_read_post(message:dict[str,str]):
+async def llm_read_post(message):
     agent = client()
 
     reasoning,output,info = await agent.think(message)

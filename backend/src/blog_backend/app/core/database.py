@@ -1,12 +1,12 @@
 from dotenv import load_dotenv
 import os
-import asyncio,asyncpg
+import asyncpg
 from fastapi import Request
 
 load_dotenv()
 dsn = os.getenv("DSN")
 
-async def create_app_pool():
+async def create_app_pool() -> asyncpg.pool.Pool:
     try:
         pool = await asyncpg.create_pool(dsn=dsn)
     except Exception as e:
