@@ -14,7 +14,7 @@ class ListPost(BaseModel):
     id : int
     author_id : int
     title : str
-    summary : str
+    summary : str | None = None
     published_at : datetime
 
 class DetailedPost(ListPost):

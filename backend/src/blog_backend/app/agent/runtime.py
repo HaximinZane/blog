@@ -2,6 +2,7 @@
 from .client import client
 from .setup import build_manager
 import json
+import asyncpg
 
 async def init_prompt(user_prompt):
     prompt = [
@@ -18,29 +19,43 @@ async def init_prompt(user_prompt):
     ]
     return prompt
 
-async def run(prompt):
+async def run(prompt,conn:asyncpg.Connection):
+    """
+    目前是一个手动两次 think，封装成一个 run 函数
+    """
     llm = client()
-    manager = build_manager()
-    tools = manager.to_tools()
+    manager = await build_manager()
+    tools = await manager.to_tools()
     input_list = await init_prompt(user_prompt=prompt)
+    # 下面是第一次 think
     res = await llm.think(prompts=input_list,tools=tools)
-    input_list += res.output # type: ignore
+
+    # res 的结构是一个json，详细见 client.py，里面的output是一个列表
+    # 这个列表里包含 推理、输出、函数调用的参数等
+    input_list += res.output # type: ignore 
+
+    # 下面开始真正函数调用
     for it in res.output : # type: ignore
         if it.type == "function_call":
-
-            tool_output = await manager.execute(it.name,it.arguments)
+            tool_output = await manager.execute(conn,it.name,it.arguments)
             input_list.append(
                 {
                 "type" : "function_call_output",
                 "call_id" : it.call_id,
-                "output" : json.dumps(tool_output)
+                "output" : tool_output
                 })
-    
+            # 这里是把结果加到下次的输入数组里
+
+    # 第二次 think
     res = await llm.think(prompts=input_list,tools=tools)
 
+    # 输出
     result = ""
-    for it in res.output: # type: ignore
-        if it.type == "message":
-            result += it.content[0].text
+    for event in res.output: # type: ignore
+        if event.type == "message":
+            if event.content is not None:
+                for it in event.content: # type: ignore
+                    if it.type == "output_text":
+                        result += it.text
     return result
     

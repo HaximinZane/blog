@@ -15,51 +15,40 @@ export async function GetHealth(){
     }
 }
 
+// POST 相关业务
 const POST_PREFIX = BASE_URL+API_PREFIX+"/posts/"
 export async function ListPosts(skip = 0,limit = 10){
-    try{
-        let list_prefix = `?skip=${skip}&limit=${limit}`;
-        const response = await fetch(POST_PREFIX+list_prefix);
-        if(!response.ok){
-            throw new Error(`Error get Posts : ${response.status}`);
-        }
-        return response.json()
+    let list_prefix = `?skip=${skip}&limit=${limit}`;
+    const response = await fetch(POST_PREFIX+list_prefix);
+    if(!response.ok){
+        throw new Error(`Error get Posts : ${response.status}`);
     }
-    catch(error){
-        throw error
-    }
+    return response.json()
+
 }
 
 export async function GetPost(id){
-    try{
-        const response = await fetch(POST_PREFIX+`${id}`);   
-        if (!response.ok) {
-            throw new Error(`Error get Posts : ${response.status}`);
-        }
-        return response.json()
+
+    const response = await fetch(POST_PREFIX+`${id}`);   
+    if (!response.ok) {
+        throw new Error(`Error get Posts : ${response.status}`);
     }
-    catch (error) {
-        throw error
-    }
+    return response.json()
+    
 }
 
 export async function CreatePost(postData){
-    try{
-        const response = await fetch(POST_PREFIX,{
-            method: "POST",
-            headers: {
-                "Content-Type": "application/json"
-            },
-            body: JSON.stringify(postData)
-        });
-        if(!response.ok){
-            throw new Error(`Error create Post : ${response.status}`);
-        }
-        return response.json()
+    const response = await fetch(POST_PREFIX,{
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json"
+        },
+        body: JSON.stringify(postData)
+    });
+    if(!response.ok){
+        throw new Error(`Error create Post : ${response.status}`);
     }
-    catch(error){
-        throw error
-    }
+    return response.json()
 }
 
 export async function ListTags(){

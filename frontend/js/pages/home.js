@@ -28,6 +28,7 @@ if(!Number.isInteger(skip) || skip < 0 || !Number.isInteger(limit) || limit <= 0
 }
 else{
     Posts = await ListPosts(skip,limit);
+    console.log(Posts);
 }
 
 
