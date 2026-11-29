@@ -4,7 +4,8 @@ from fastapi.middleware.cors import CORSMiddleware
 from .core.database import create_app_pool
 from contextlib import asynccontextmanager
 from .core.domain_error import DomainError
-from .core.exception_handler import domain_handler
+from .core.server_error import ServerError
+from .core.exception_handler import *
 
 
 @asynccontextmanager
@@ -20,7 +21,8 @@ async def lifespan(app : FastAPI):
 app = FastAPI(lifespan=lifespan)
 
 app.exception_handler(DomainError)(domain_handler)
-
+app.exception_handler(ServerError)(server_error_handler)
+app.exception_handler(Exception)(unexpected_error_handler)
 
 app.include_router(health.router)
 app.include_router(posts.router)

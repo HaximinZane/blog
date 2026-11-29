@@ -1,4 +1,4 @@
-from .core.ToolManager import Registry,ToolSpec
+from .ToolManager import Registry,ToolSpec
 from .tools import ReadArgs,read_post
 
 ReadSpec = ToolSpec(

@@ -18,7 +18,7 @@ CREATE TABLE posts(
         DEFAULT 'draft',
     published_at timestamptz,
     created_at timestamptz NOT NULL DEFAULT now(),
-    update_at timestamptz NOT NULL DEFAULT now()
+    updated_at timestamptz NOT NULL DEFAULT now()
 );
 
 CREATE TABLE tags(

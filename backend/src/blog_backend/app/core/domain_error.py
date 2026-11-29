@@ -19,12 +19,40 @@ class PostNotFound(DomainError):
         super().__init__(message=f"post {id} not found",
                          details={"post id" : id})
 
+class TagNotFound(DomainError):
+    CODE = "TAG_NOT_FOUND"
+    def __init__(self,tag:str):
+        super().__init__(message=f"tag {tag} not found",
+                         details={"tag" : tag})
+
 class PostAccessDenied(DomainError):
     CODE = "POST_ACCESS_DENIED"
     def __init__(self,post_id : int):
         super().__init__(message=f"access to post {post_id} is forbidden",
                          details={"post id" : post_id})
 
+
+class UserPermissionDenied(DomainError):
+    CODE = "USER_PERMISSION_DENIED"
+    def __init__(self, user_id: int):
+        super().__init__(message=f"user {user_id} permission is denied",
+                         details={"user id": user_id})
+class UserInactive(DomainError):
+    CODE = "USER_INACTIVE"
+    def __init__(self, user_id: int):
+        super().__init__(
+            message=f"user {user_id} is not active",
+            details={"user id": user_id},
+        )
+
+
+class PostVersionConflict(DomainError):
+    CODE = "POST_VERSION_CONFLICT"
+    def __init__(self, post_id: int):
+        super().__init__(
+            message=f"post {post_id} version conflict",
+            details={"post id": post_id},
+        )
 # 下面会定义一下 agent 错误
 
 
@@ -61,12 +89,16 @@ class AgentRuntimeError(DomainError):
 # 下面是错误与对应的 status_code 表，
 # 这个设计便于 JSONResponse 获得参数
 
-STATUS_TABLE : dict[type[DomainError],int] = {
-    AuthorNotFound : 404,
-    PostNotFound : 404,
-    PostAccessDenied : 403,
-    ModelConfigMissing : 400,
-    ModelAuthFailed : 400,
-    ModelTransientFailed : 400,
-    AgentRuntimeError : 400
+STATUS_TABLE : dict[str,int] = {
+    AuthorNotFound.CODE : 404,
+    PostNotFound.CODE : 404,
+    PostAccessDenied.CODE : 403,
+    UserPermissionDenied.CODE : 403,
+    UserInactive.CODE : 403,
+    PostVersionConflict.CODE : 409,
+
+    ModelConfigMissing.CODE : 400,
+    ModelAuthFailed.CODE : 400,
+    ModelTransientFailed.CODE : 400,
+    AgentRuntimeError.CODE : 400
 }

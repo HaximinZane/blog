@@ -7,24 +7,18 @@ class Status(str,Enum):
     PUBLISHED = "published"
     ARCHIVED = "archived"
 
-class ListPost(BaseModel):
-    """
-        规范主页面中展示的帖子信息
-    """
-    id : int
-    author_id : int
-    title : str
-    summary : str | None = None
-    published_at : datetime
-
-class DetailedPost(ListPost):
-    content : str
-
 class PostCreate(BaseModel):
-    author_id : int
     title : str = Field(...,max_length=100)
     summary : str | None = None
-    content : str = ""
-    status : Status = Status.DRAFT
+    content : str 
+    status : Status = Status.PUBLISHED
     tags : list[str] = Field([],max_length=10)
+
+class PostUpdate(BaseModel):
+    title : str | None = Field(None,max_length=100)
+    summary : str | None = None
+    content : str | None = None
+    status : Status | None = None
+    tags : list[str] | None = Field(None,max_length=10)
+    expected_version : datetime
     

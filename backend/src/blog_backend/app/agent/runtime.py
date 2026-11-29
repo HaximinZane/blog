@@ -1,6 +1,7 @@
 # 用于多轮循环的创建
 from .client import client
 from .setup import build_manager
+from fastapi.encoders import jsonable_encoder
 import json
 import asyncpg
 
@@ -14,7 +15,11 @@ async def init_prompt(user_prompt):
         {
             "type" : "message",
             "role" : "system",
-            "content" : "你是一个可以执行工具调用的AI,按照用户的指令返回答复"
+            "content" : """你是一个理解文本内容并回答用户问题的助手。
+            你内置于一个博客系统中，用户可以向你提问关于博客内容的问题，你需要根据博客内容来回答用户的问题。
+            你可以调用系统提供的函数来获取博客内容。请注意，你只能回答与博客内容相关的问题，如果用户的问题无关，请明确告知用户。
+            请回答: 该问题与帖子内容无关，请换个问题。
+            但是注意，不管怎么样，都要有输出！！"""
         }
     ]
     return prompt
@@ -42,7 +47,7 @@ async def run(prompt,conn:asyncpg.Connection):
                 {
                 "type" : "function_call_output",
                 "call_id" : it.call_id,
-                "output" : tool_output
+                "output" : json.dumps(jsonable_encoder(tool_output))
                 })
             # 这里是把结果加到下次的输入数组里
 

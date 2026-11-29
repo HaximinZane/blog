@@ -4,7 +4,8 @@ from openai.types.responses import Response
 from pydantic import BaseModel
 from ..core.domain_error import AgentRuntimeError
 from asyncpg import Connection
-from ..models.post import DetailedPost
+from fastapi.encoders import jsonable_encoder
+import json
 
 
 class Usage(BaseModel):
@@ -91,7 +92,7 @@ async def llm_read_post(conn: Connection,message:str,post_id:int):
     prompt = await init_prompt(message)
     for it in prompt:
         if it.get("role") == "user":
-            it["content"] += str(DetailedPost.model_dump(post))
+            it["content"] += json.dumps(jsonable_encoder(post))
     response = await agent.think(prompts=prompt)
     if not response:
         raise AgentRuntimeError(agent.model)

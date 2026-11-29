@@ -1,4 +1,4 @@
+from ..repositories.post_repository import select_tags
+
 async def list_tags(conn):
-    rows = await conn.fetch("SELECT name FROM tags")
-    rows = [dict(row)["name"] for row in rows]
-    return rows
+    return await select_tags(conn)

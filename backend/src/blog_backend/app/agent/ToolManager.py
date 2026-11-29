@@ -3,6 +3,7 @@ from pydantic import BaseModel,ValidationError
 from typing import Callable
 import asyncpg
 import json
+from ..core.domain_error import DomainError
 
 @dataclass
 class ToolContext:
@@ -49,25 +50,30 @@ class Registry:
             self.tools[tool.name] = tool
 
 
-    async def execute(self,conn : asyncpg.Connection,name: str,paramters) -> str:
+    async def execute(self,conn : asyncpg.Connection,name: str,paramters) -> dict | str:
         """
-        强制规定这里必须返回json格式的内容！！！
-        所以result里必须model_json_dump
         """
         if name not in self.tools :
-            return json.dumps({"status" : "error",
-                    "detail" : f"找不到目标工具 {name}"})
+            return {"status" : "error",
+                    "detail" : f"找不到目标工具 {name}"}
         tool = self.tools[name]
         try:
             args = tool.args_model.model_validate_json(paramters,strict=True)
         except ValidationError as e:
-            return json.dumps({"status" : "error",
-                    "detail" : f"参数校验不通过 {e}"})
+            return {"status" : "error",
+                    "detail" : f"参数校验不通过 {e}"}
         try:
             result = await tool.handler(conn,**args.model_dump())
+        except DomainError as e:
+            return {
+                "status" : "error",
+                "code" : e.CODE,
+                "detail" : e.message,
+                "details" : e.details
+            }
         except Exception as e:
-            return json.dumps({"status" : "error",
-                    "detail" : "backend execution failed"})
+            return {"status" : "error",
+                    "detail" : "backend execution failed"}
         return result
                                             
 
