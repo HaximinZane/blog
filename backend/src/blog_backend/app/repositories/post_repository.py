@@ -41,7 +41,19 @@ async def select_public_page(
         raise PostRecordInvalid() from e
     return PostPageRecord(
         posts=posts,
-        total=await conn.fetchval("SELECT COUNT(*) FROM posts WHERE status = 'published'"),
+        total=await conn.fetchval("""
+        SELECT COUNT(*) FROM posts 
+        WHERE status = 'published'
+                AND ($1::text IS NULL 
+            OR title ILIKE '%' || $1 || '%' 
+            OR summary ILIKE '%' || $1 || '%' 
+            OR content ILIKE '%' || $1 || '%')
+        AND ($2::text IS NULL 
+            OR id IN 
+            (SELECT pt.post_id 
+            FROM post_tags pt 
+            JOIN tags t ON pt.tag_id = t.id 
+            WHERE t.slug = $2))""", keyword, tag.casefold() if tag else None),
         skip=skip,
         limit=limit
     )
@@ -71,6 +83,59 @@ async def select_post_by_id(
         return PostStatusRecord.model_validate(dict(row)) # type: ignore
     except ValidationError as e:
         raise PostRecordInvalid() from e
+
+async def select_posts_by_author(
+    conn: asyncpg.Connection,
+    author_id: int,
+    skip: int,
+    limit: int,
+    keyword: str | None = None,
+    tag: str | None = None
+) -> PostPageRecord:
+    """
+    分页获取某个作者的已发布的帖子
+    """
+    rows = await conn.fetch("""
+        SELECT id, author_id, title, summary, published_at,
+        ARRAY(SELECT t.name FROM tags t JOIN post_tags pt ON t.id = pt.tag_id WHERE pt.post_id = p.id) AS tags
+        FROM posts p
+        WHERE author_id = $1
+        AND ($2::text IS NULL 
+            OR title ILIKE '%' || $2 || '%' 
+            OR summary ILIKE '%' || $2 || '%' 
+            OR content ILIKE '%' || $2 || '%')
+        AND ($3::text IS NULL 
+            OR id IN 
+            (SELECT pt.post_id 
+            FROM post_tags pt 
+            JOIN tags t ON pt.tag_id = t.id 
+            WHERE t.slug = $3))
+        ORDER BY id
+        LIMIT $4 OFFSET $5
+    """, author_id, keyword, tag, limit, skip)
+    try:
+        return PostPageRecord(
+            posts=[PostRecord.model_validate(dict(row)) for row in rows],  
+            total=await conn.fetchval("""
+                SELECT COUNT(*) FROM posts
+                WHERE author_id = $1
+                AND ($2::text IS NULL 
+                    OR title ILIKE '%' || $2 || '%' 
+                    OR summary ILIKE '%' || $2 || '%' 
+                    OR content ILIKE '%' || $2 || '%')
+                AND ($3::text IS NULL 
+                    OR id IN 
+                    (SELECT pt.post_id 
+                    FROM post_tags pt 
+                    JOIN tags t ON pt.tag_id = t.id 
+                    WHERE t.slug = $3))""",
+            author_id, keyword, tag.casefold() if tag else None),
+            skip=skip,
+            limit=limit
+        )
+    except ValidationError as e:
+        raise PostRecordInvalid() from e
+    
 
 async def insert_post(
     conn: asyncpg.Connection,

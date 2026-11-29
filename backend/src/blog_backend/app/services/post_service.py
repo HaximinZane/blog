@@ -23,7 +23,13 @@ async def get_public_post(conn:asyncpg.Connection, post_id : int):
     return record.model_dump(exclude={"status"})
 
 
-
+async def list_posts_by_author(conn: asyncpg.Connection, author_id:int, skip:int ,limit:int,keyword: str | None = None,tag: str | None = None): 
+    """
+    有分页地批量获取某个作者的已发布的帖子的粗略信息,
+    分页是 skip + limit,
+    获取的内容由 ListPost pydantic 类规范
+    """
+    return await select_posts_by_author(conn,author_id,skip,limit,keyword=keyword,tag=tag)
 
 async def clean_tags(tags:list):
     """

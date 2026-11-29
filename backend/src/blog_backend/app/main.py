@@ -1,5 +1,5 @@
 from fastapi import FastAPI
-from .routers import health,posts,agent,tags
+from .routers import health,posts,agent,tags,users
 from fastapi.middleware.cors import CORSMiddleware
 from .core.database import create_app_pool
 from contextlib import asynccontextmanager
@@ -28,7 +28,7 @@ app.include_router(health.router)
 app.include_router(posts.router)
 app.include_router(agent.router)
 app.include_router(tags.router)
-
+app.include_router(users.router)
 
 
 app.add_middleware(

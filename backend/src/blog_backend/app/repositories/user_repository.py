@@ -13,7 +13,7 @@ async def select_author_by_id(
     根据作者ID获取作者信息
     """
     row = await conn.fetchrow("""
-        SELECT id, role, is_active FROM users WHERE id = $1
+        SELECT id, username, role, is_active FROM users WHERE id = $1
     """, author_id)
     if not row:
         raise AuthorNotFound(author_id)
