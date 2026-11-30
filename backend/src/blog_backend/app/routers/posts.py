@@ -23,6 +23,10 @@ async def get_post(post_id : int,conn = Depends(get_conn)):
 async def list_posts_by_author(author_id:int,conn = Depends(get_conn),skip:int = 0,limit: Annotated[int,Query(le=50,gt=0)] = 10,keyword: Annotated[str | None, Query(max_length=100)] = None,tag: str | None = None):
     return await post_service.list_posts_by_author(conn,author_id,skip,limit,keyword=keyword,tag=tag)
 
+@router.get("/author/{author_id}/{post_id}")
+async def get_post_by_author(author_id:int,post_id:int,conn = Depends(get_conn)):
+    return await post_service.get_post_by_author(conn,author_id,post_id)
+
 @router.post("/",status_code=201)
 async def create_post(author_id : int, post : PostCreate,conn = Depends(get_conn)):
     return await post_service.create_post(conn,author_id,post)

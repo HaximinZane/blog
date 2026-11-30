@@ -5,7 +5,10 @@ import re
 from ..repositories.post_repository import *
 from ..repositories.user_repository import *
 
-async def list_public_posts(conn: asyncpg.Connection,skip:int ,limit:int,keyword: str | None = None,tag: str | None = None): 
+async def list_public_posts(conn: asyncpg.Connection,
+                            skip:int ,limit:int,
+                            keyword: str | None = None,tag: str | None = None
+                            ) -> PostPageRecord: 
     """
     有分页地批量获取已发布的帖子的粗略信息,
     分页是 skip + limit,
@@ -13,23 +16,39 @@ async def list_public_posts(conn: asyncpg.Connection,skip:int ,limit:int,keyword
     """
     return await select_public_page(conn,skip,limit,keyword=keyword,tag=tag)
 
-async def get_public_post(conn:asyncpg.Connection, post_id : int):
+async def get_public_post(conn:asyncpg.Connection, 
+                          post_id : int) -> PostDetailRecord:
     """
     通过 post_id 来获取某个已发布的帖子的详细信息
     """
     record = await select_post_by_id(conn, post_id, for_update=False)
     if record.status != "published":
         raise PostAccessDenied(post_id)
-    return record.model_dump(exclude={"status"})
+    return record
 
 
-async def list_posts_by_author(conn: asyncpg.Connection, author_id:int, skip:int ,limit:int,keyword: str | None = None,tag: str | None = None): 
+async def list_posts_by_author(conn: asyncpg.Connection, 
+                               author_id:int, 
+                               skip:int ,limit:int,
+                               keyword: str | None = None,tag: str | None = None
+                               ) -> PostPageRecord: 
     """
     有分页地批量获取某个作者的已发布的帖子的粗略信息,
     分页是 skip + limit,
     获取的内容由 ListPost pydantic 类规范
     """
     return await select_posts_by_author(conn,author_id,skip,limit,keyword=keyword,tag=tag)
+
+async def get_post_by_author(conn:asyncpg.Connection,
+                             author_id:int,
+                             post_id:int) -> PostDetailRecord:
+    """
+    通过 post_id 来获取某个作者的帖子的详细信息
+    """ 
+    record = await select_post_by_id(conn, post_id, for_update=False)
+    if record.author_id != author_id:
+        raise PostAccessDenied(post_id)
+    return record
 
 async def clean_tags(tags:list):
     """
@@ -45,7 +64,9 @@ async def clean_tags(tags:list):
     return tags,slugs
 
 
-async def create_post(conn : asyncpg.Connection,author_id : int,post : PostCreate):
+async def create_post(conn : asyncpg.Connection,
+                      author_id : int,post : PostCreate
+                      ) -> int:
     """
     新建 post,
     同时 tags 也批量新建
@@ -67,13 +88,16 @@ async def create_post(conn : asyncpg.Connection,author_id : int,post : PostCreat
         await replace_post_tags(conn, tag_ids, new_id)
     return new_id
 
-async def list_latest_posts(conn: asyncpg.Connection, limit:int = 10):
+async def list_latest_posts(conn: asyncpg.Connection,
+                            limit:int = 10) -> list[PostRecord]:
     """
     获取最新的已发布的帖子
     """
     return await select_latest_posts(conn, limit)
 
-async def list_related_posts(conn: asyncpg.Connection, post_id:int, limit:int = 5):
+async def list_related_posts(conn: asyncpg.Connection,
+                              post_id:int, limit:int = 5
+                              ) -> list[PostRecord]:
     """
     获取与某个帖子相关的帖子,
     相关的定义是: 有相同的tag
@@ -82,7 +106,9 @@ async def list_related_posts(conn: asyncpg.Connection, post_id:int, limit:int = 
     tag_slugs = [tag.slug for tag in tags]
     return await select_related_posts(conn, post_id, limit, tags=tag_slugs)
 
-async def patch_post(conn: asyncpg.Connection, author_id: int, post_id:int, post: PostUpdate) -> PostStatusRecord:
+async def patch_post(conn: asyncpg.Connection, 
+                     author_id: int, post_id:int,
+                     post: PostUpdate) -> PostDetailRecord:
     """
     更新某个帖子,
     只能更新自己的帖子
@@ -107,7 +133,8 @@ async def patch_post(conn: asyncpg.Connection, author_id: int, post_id:int, post
             await replace_post_tags(conn, tag_ids, post_id)
         return await select_post_by_id(conn, new_id)
 
-async def remove_post(conn: asyncpg.Connection, author_id: int, post_id:int) -> None:
+async def remove_post(conn: asyncpg.Connection, 
+                      author_id: int, post_id:int) -> None:
     """
     删除某个帖子,
     只能删除自己的帖子

@@ -15,7 +15,7 @@ async def select_public_page(
     分页获取已发布的帖子
     """
     rows = await conn.fetch("""
-        SELECT id, author_id, title, summary, published_at,
+        SELECT id, author_id, title, summary, status, published_at, updated_at,
         ARRAY(SELECT t.name FROM tags t JOIN post_tags pt ON t.id = pt.tag_id WHERE pt.post_id = p.id) AS tags
         FROM posts p
         WHERE status = 'published'
@@ -62,7 +62,7 @@ async def select_post_by_id(
     conn: asyncpg.Connection,
     post_id: int,
     for_update: bool = False
-) -> PostStatusRecord:
+) -> PostDetailRecord:
     """
     按照编号查帖子的详细信息
     """   
@@ -80,7 +80,7 @@ async def select_post_by_id(
     if not row:
         raise PostNotFound(post_id)
     try :
-        return PostStatusRecord.model_validate(dict(row)) # type: ignore
+        return PostDetailRecord.model_validate(dict(row)) # type: ignore
     except ValidationError as e:
         raise PostRecordInvalid() from e
 
@@ -96,7 +96,7 @@ async def select_posts_by_author(
     分页获取某个作者的已发布的帖子
     """
     rows = await conn.fetch("""
-        SELECT id, author_id, title, summary, published_at,
+        SELECT id, author_id, title, summary, status, published_at, updated_at,
         ARRAY(SELECT t.name FROM tags t JOIN post_tags pt ON t.id = pt.tag_id WHERE pt.post_id = p.id) AS tags
         FROM posts p
         WHERE author_id = $1

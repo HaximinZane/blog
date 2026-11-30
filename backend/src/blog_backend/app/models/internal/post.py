@@ -1,6 +1,11 @@
-from pydantic import BaseModel,Field
+from pydantic import BaseModel
 from datetime import datetime
+from enum import Enum
 
+class PostStatus(str, Enum):
+    draft = "draft"
+    published = "published"
+    archived = "archived"
 
 class TagRecord(BaseModel):
     id : int
@@ -14,15 +19,12 @@ class PostRecord(BaseModel):
     title : str
     tags : list[str] = []
     summary : str | None = None
+    status : PostStatus
     published_at : datetime | None = None
+    updated_at : datetime
 
 class PostDetailRecord(PostRecord):
     content : str
-    updated_at : datetime
-
-class PostStatusRecord(PostDetailRecord):
-    status : str
-
 
 class PostPageRecord(BaseModel):
     posts : list[PostRecord]
@@ -30,11 +32,5 @@ class PostPageRecord(BaseModel):
     skip : int
     limit : int
 
-class UserRecord(BaseModel):
-    id : int
-    username : str
-    email : str
-    hash_password : str
-    role : str
-    is_active : bool
+
 
