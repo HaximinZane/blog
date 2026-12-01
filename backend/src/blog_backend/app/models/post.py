@@ -21,4 +21,13 @@ class PostUpdate(BaseModel):
     status : Status | None = None
     tags : list[str] | None = Field(None,max_length=10)
     expected_version : datetime
-    
+
+class PostImport(BaseModel):
+    title : str = Field(...,max_length=100)
+    summary : str | None = None
+    status : Status = Status.PUBLISHED
+    tags : list[str] = Field([],max_length=10)
+
+class PostExport(BaseModel):
+    filename : str
+    content : str

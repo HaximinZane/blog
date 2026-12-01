@@ -1,0 +1,14 @@
+{
+  "name": "blog-frontend",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node tests/e2e.mjs",
+    "test:agent": "node tests/agent.mjs",
+    "test:agent-success": "node tests/agent.mjs --require-success",
+    "test:pagination": "node tests/pagination.mjs"
+  },
+  "devDependencies": {
+    "playwright": "1.65.1"
+  }
+}

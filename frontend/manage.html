@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>我的帖子</title>
+  <link rel="stylesheet" href="vendor/pure-min.css">
+  <link rel="stylesheet" href="css/style.css">
+  <script src="vendor/markdown-it.min.js"></script>
+</head>
+<body>
+  <nav class="site-nav" aria-label="主导航">
+    <a href="index.html">首页</a><a href="editor.html">创建帖子</a><a href="manage.html" aria-current="page">我的帖子</a>
+  </nav>
+  <main>
+    <h1>我的帖子</h1>
+    <form id="search-form" class="pure-form search-form" role="search">
+      <div><label for="keyword">关键词</label><input id="keyword" name="keyword" maxlength="100" type="search"></div>
+      <div><label for="tag">标签</label><select id="tag" name="tag" disabled><option value="">全部标签</option></select></div>
+      <button id="search-button" class="pure-button pure-button-primary" disabled>搜索</button>
+      <a id="clear-search" href="manage.html">清除筛选</a>
+    </form>
+    <p id="search-error" class="error" role="alert" hidden></p>
+    <p id="list-wait" role="status">正在加载文章…</p>
+    <p id="list-error" class="error" role="alert" hidden></p>
+    <p id="delete-status" role="status" hidden></p>
+    <div id="posts"></div>
+    <nav id="pagination" class="pagination" aria-label="文章分页"></nav>
+  </main>
+  <script type="module" src="js/pages/manage.js"></script>
+</body>
+</html>

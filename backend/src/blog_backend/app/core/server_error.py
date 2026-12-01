@@ -25,11 +25,18 @@ class RowLockWithoutTransaction(ServerError):
             details={},
         )
 
-
+class PoolConnectionFailed(ServerError):
+    CODE = "POOL_CONNECTION_FAILED"
+    def __init__(self):
+        super().__init__(
+            message="failed to acquire a connection from the pool",
+            details={},
+        )
 
 SERVER_STATUS_TABLE = {
     PostRecordInvalid.CODE: 500,
     AuthorRecordInvalid.CODE: 500,
     RowLockWithoutTransaction.CODE: 500,
+    PoolConnectionFailed.CODE: 500,
 }
 

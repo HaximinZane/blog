@@ -53,6 +53,40 @@ class PostVersionConflict(DomainError):
             message=f"post {post_id} version conflict",
             details={"post id": post_id},
         )
+
+class FileTypeError(DomainError):
+    CODE = "FILE_TYPE_ERROR"
+    def __init__(self, filename: str):
+        super().__init__(
+            message=f"file {filename} is not a markdown file",
+            details={"filename": filename},
+        )
+
+class UploadFileTooLarge(DomainError):
+    CODE = "UPLOAD_FILE_TOO_LARGE"
+    def __init__(self, filename: str | None,max_size:int = 5*1024*1024):
+        message = f"file {filename} is too large, max size is {max_size} bytes"
+        super().__init__(
+            message=message,
+            details={"filename": filename, "max_size": max_size},
+        )
+
+class FileDecodeFailed(DomainError):
+    CODE = "FILE_DECODE_FAILED"
+    def __init__(self, filename: str | None):
+        message = f"file {filename} decode failed, please check the file encoding"
+        super().__init__(
+            message=message,
+            details={"filename": filename},
+        )
+
+class ExportPermissionDenied(DomainError):
+    CODE = "EXPORT_PERMISSION_DENIED"
+    def __init__(self, post_id: int):
+        super().__init__(
+            message=f"export post {post_id} is forbidden, the post status must be 'published'",
+            details={"post id": post_id},
+        )
 # 下面会定义一下 agent 错误
 
 
@@ -96,6 +130,7 @@ STATUS_TABLE : dict[str,int] = {
     UserPermissionDenied.CODE : 403,
     UserInactive.CODE : 403,
     PostVersionConflict.CODE : 409,
+    FileTypeError.CODE : 422,
 
     ModelConfigMissing.CODE : 400,
     ModelAuthFailed.CODE : 400,

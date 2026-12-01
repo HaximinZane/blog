@@ -1,9 +1,10 @@
-from fastapi import APIRouter,Query,Depends
-from ..services import post_service
+from fastapi import APIRouter,Query,Depends,UploadFile,Form
+from ..services import post_service,document_service
 from typing import Annotated
 from ..core.database import get_conn
 from ..models.post import *
 from ..models.internal.post import *
+from ..core.domain_error import *
 
 router = APIRouter(tags=["posts"],prefix="/api/v1/posts")
 
@@ -42,3 +43,28 @@ async def update_post(post_id:int,author_id:int,post:PostUpdate,conn = Depends(g
 @router.delete("/{post_id}",status_code=204)
 async def delete_post(post_id:int,author_id:int,conn = Depends(get_conn)):
     await post_service.remove_post(conn,author_id,post_id)
+
+@router.post("/import",status_code=201)
+async def import_markdown(file : Annotated[UploadFile, Form()],
+                          author_id:int,post_info : PostImport,
+                          conn = Depends(get_conn)):
+    MAX_SIZE = 5 * 1024 * 1024  # 5MB
+    if file.size is not None and file.size > MAX_SIZE:
+        raise UploadFileTooLarge(file.filename, MAX_SIZE)
+    raw = await file.read(MAX_SIZE + 1)
+    try:
+        content = raw.decode("utf-8")
+    except UnicodeDecodeError:
+        raise FileDecodeFailed(file.filename)
+    post = PostCreate(
+        title=post_info.title,
+        summary=post_info.summary,
+        content=content,
+        status=post_info.status,
+        tags=post_info.tags
+    )
+    return await document_service.import_markdown(conn,author_id,file.filename,post)
+
+@router.get("/{post_id}/export",response_model=PostExport)
+async def export_markdown(post_id:int,conn = Depends(get_conn)):
+    return await document_service.export_markdown(conn,post_id)

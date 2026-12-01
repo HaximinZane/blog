@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>文章详情</title>
+  <link rel="stylesheet" href="vendor/pure-min.css">
+  <link rel="stylesheet" href="css/style.css">
+  <script src="vendor/markdown-it.min.js"></script>
+</head>
+<body>
+  <nav class="site-nav" aria-label="主导航">
+    <a href="index.html">首页</a><a href="editor.html">创建帖子</a><a href="manage.html">我的帖子</a>
+  </nav>
+  <main class="reading-page">
+    <p id="post-wait" role="status">正在加载文章…</p>
+    <p id="post-error" class="error" role="alert" hidden></p>
+    <article id="post" hidden>
+      <h1 id="post-title"></h1>
+      <p id="post-metadata" class="metadata"></p>
+      <p id="post-times" class="metadata"></p>
+      <p id="post-tags" class="metadata"></p>
+      <div id="post-summary" class="post-summary markdown"></div>
+      <div id="post-content" class="markdown"></div>
+    </article>
+    <div class="actions">
+      <a id="back-link" href="index.html">返回列表</a>
+      <a id="edit-link" hidden>继续编辑</a>
+      <a href="manage.html">返回我的帖子</a>
+    </div>
+    <section id="related-section" hidden>
+      <h2>相关文章</h2>
+      <p id="related-wait" role="status">正在加载…</p>
+      <p id="related-error" class="error" role="alert" hidden></p>
+      <div id="related-posts"></div>
+    </section>
+    <section id="article-agent" hidden>
+      <h2>针对本文提问</h2>
+      <form id="agent-form" class="pure-form pure-form-stacked">
+        <label for="agent-message">问题</label>
+        <textarea id="agent-message" rows="4" required></textarea>
+        <button id="agent-submit" class="pure-button pure-button-primary">提交问题</button>
+      </form>
+      <p id="agent-wait" role="status" hidden>正在等待回答…</p>
+      <p id="agent-error" class="error" role="alert" hidden></p>
+      <div id="agent-answer" class="markdown" aria-live="polite"></div>
+    </section>
+  </main>
+  <script type="module" src="js/pages/post.js"></script>
+</body>
+</html>

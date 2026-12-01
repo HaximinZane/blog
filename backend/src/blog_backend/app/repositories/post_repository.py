@@ -64,7 +64,10 @@ async def select_post_by_id(
     for_update: bool = False
 ) -> PostDetailRecord:
     """
-    按照编号查帖子的详细信息
+    按照编号查帖子的详细信息,
+    如果 for_update 为 True, 则在事务中锁定该行,
+    会抛出 PostNotFound 异常，如果没有找到该帖子,
+    需要自己校验 status
     """   
     lock_clause = "FOR UPDATE" if for_update else ""
     if lock_clause and not conn.is_in_transaction():
@@ -223,7 +226,7 @@ async def select_post_tags(conn: asyncpg.Connection, post_id: int) -> list[TagRe
 
 async def select_latest_posts(conn: asyncpg.Connection, limit: int = 5) -> list[PostRecord]:
     rows = await conn.fetch("""
-        SELECT id, author_id, title, summary, published_at,
+        SELECT id, author_id, title, summary, status, published_at, updated_at,
         ARRAY(SELECT t.name FROM tags t JOIN post_tags pt ON t.id = pt.tag_id WHERE pt.post_id = p.id) AS tags
         FROM posts p
         WHERE status = 'published'
@@ -235,12 +238,14 @@ async def select_latest_posts(conn: asyncpg.Connection, limit: int = 5) -> list[
         raise PostRecordInvalid() from e
 
 
-async def select_related_posts(conn: asyncpg.Connection, post_id: int, limit: int = 5,tags : list[str]=[]) -> list[PostRecord]:
+async def select_related_posts(conn: asyncpg.Connection, 
+                               post_id: int, limit: int = 5,
+                               tags : list[str]=[]) -> list[PostRecord]:
         
         if not tags:
             return []
         rows = await conn.fetch("""
-            SELECT id, author_id, title, summary, published_at,
+            SELECT id, author_id, title, summary,status, published_at,updated_at,
             ARRAY(SELECT t.name FROM tags t JOIN post_tags pt ON t.id = pt.tag_id WHERE pt.post_id = p.id) AS tags
             FROM posts p
             WHERE status = 'published' AND id != $1 AND EXISTS (

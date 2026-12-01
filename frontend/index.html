@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>首页</title>
+  <link rel="stylesheet" href="vendor/pure-min.css">
+  <link rel="stylesheet" href="css/style.css">
+  <script src="vendor/markdown-it.min.js"></script>
+</head>
+<body>
+  <nav class="site-nav" aria-label="主导航">
+    <a href="index.html" aria-current="page">首页</a>
+    <a href="editor.html">创建帖子</a>
+    <a href="manage.html">我的帖子</a>
+  </nav>
+  <main class="home-layout">
+    <aside class="agent-panel" aria-labelledby="agent-heading">
+      <h2 id="agent-heading">Agent 问答</h2>
+      <form id="agent-form" class="pure-form pure-form-stacked">
+        <label for="agent-message">问题</label>
+        <textarea id="agent-message" rows="6" required></textarea>
+        <button id="agent-submit" class="pure-button pure-button-primary">提交问题</button>
+      </form>
+      <p id="agent-wait" role="status" hidden>正在等待回答…</p>
+      <p id="agent-error" class="error" role="alert" hidden></p>
+      <div id="agent-answer" class="markdown" aria-live="polite"></div>
+    </aside>
+    <div class="main-column">
+      <h1>文章</h1>
+      <form id="search-form" class="pure-form search-form" role="search">
+        <div><label for="keyword">关键词</label><input id="keyword" name="keyword" maxlength="100" type="search"></div>
+        <div><label for="tag">标签</label><select id="tag" name="tag" disabled><option value="">全部标签</option></select></div>
+        <button id="search-button" class="pure-button pure-button-primary" disabled>搜索</button>
+        <a id="clear-search" href="index.html">清除筛选</a>
+      </form>
+      <p id="search-error" class="error" role="alert" hidden></p>
+      <section aria-labelledby="latest-heading" class="latest-section">
+        <h2 id="latest-heading">最新文章</h2>
+        <p id="latest-wait" role="status">正在加载…</p>
+        <p id="latest-error" class="error" role="alert" hidden></p>
+        <div id="latest-posts"></div>
+      </section>
+      <section aria-label="文章列表">
+        <p id="list-wait" role="status">正在加载文章…</p>
+        <p id="list-error" class="error" role="alert" hidden></p>
+        <div id="posts"></div>
+        <nav id="pagination" class="pagination" aria-label="文章分页"></nav>
+      </section>
+    </div>
+  </main>
+  <script type="module" src="js/pages/home.js"></script>
+</body>
+</html>
