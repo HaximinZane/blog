@@ -6,4 +6,4 @@ router = APIRouter(prefix="/api/v1/users",tags=["users"])
 
 @router.get("/user/{user_id}")
 async def get_user(user_id:int,conn = Depends(get_conn)):
-    return await user_service.get_user(conn,user_id)
+    return await user_service.get_user_by_id(conn,user_id)

@@ -1,4 +1,4 @@
-from ..models.post import *
+from ..models.input.post import *
 from ..core.domain_error import *
 import asyncpg
 import re
@@ -16,15 +16,12 @@ async def list_public_posts(conn: asyncpg.Connection,
     """
     return await select_public_page(conn,skip,limit,keyword=keyword,tag=tag)
 
-async def get_public_post(conn:asyncpg.Connection, 
+async def get_post_by_id(conn:asyncpg.Connection, 
                           post_id : int) -> PostDetailRecord:
     """
-    通过 post_id 来获取某个已发布的帖子的详细信息
+    通过 post_id 来获取某个帖子的详细信息
     """
-    record = await select_post_by_id(conn, post_id, for_update=False)
-    if record.status != "published":
-        raise PostAccessDenied(post_id)
-    return record
+    return await select_post_by_id(conn, post_id, for_update=False)
 
 
 async def list_posts_by_author(conn: asyncpg.Connection, 
@@ -39,16 +36,6 @@ async def list_posts_by_author(conn: asyncpg.Connection,
     """
     return await select_posts_by_author(conn,author_id,skip,limit,keyword=keyword,tag=tag)
 
-async def get_post_by_author(conn:asyncpg.Connection,
-                             author_id:int,
-                             post_id:int) -> PostDetailRecord:
-    """
-    通过 post_id 来获取某个作者的帖子的详细信息
-    """ 
-    record = await select_post_by_id(conn, post_id, for_update=False)
-    if record.author_id != author_id:
-        raise PostAccessDenied(post_id)
-    return record
 
 async def clean_tags(tags:list):
     """
@@ -70,15 +57,7 @@ async def create_post(conn : asyncpg.Connection,
     """
     新建 post,
     同时 tags 也批量新建
-    """
-
-    precheck = await select_author_by_id(conn, author_id)
-    if precheck.role == "reader":
-        raise UserPermissionDenied(author_id)
-    if precheck.is_active == False:
-        raise UserInactive(author_id)
-
-    
+    """    
     tags,slugs = await clean_tags(post.tags)
 
     async with conn.transaction():
@@ -113,12 +92,7 @@ async def patch_post(conn: asyncpg.Connection,
     更新某个帖子,
     只能更新自己的帖子
     """
-    # 先校验作者
-    author = await select_author_by_id(conn, author_id)
-    if author.role == "reader":
-        raise UserPermissionDenied(author_id)
-    if author.is_active == False:
-        raise UserInactive(author_id)
+
     async with conn.transaction():
         record = await select_post_by_id(conn, post_id, for_update=True)
         if record.author_id != author_id:
@@ -139,12 +113,7 @@ async def remove_post(conn: asyncpg.Connection,
     删除某个帖子,
     只能删除自己的帖子
     """
-    # 先校验作者
-    author = await select_author_by_id(conn, author_id)
-    if author.role == "reader":
-        raise UserPermissionDenied(author_id)
-    if author.is_active == False:
-        raise UserInactive(author_id)
+
     async with conn.transaction():
         record = await select_post_by_id(conn, post_id, for_update=True)
         if record.author_id != author_id:

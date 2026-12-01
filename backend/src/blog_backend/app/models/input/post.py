@@ -12,21 +12,25 @@ class PostCreate(BaseModel):
     summary : str | None = None
     content : str 
     status : Status = Status.PUBLISHED
-    tags : list[str] = Field([],max_length=10)
+    tags : list[str] = Field([],max_length=30)
 
 class PostUpdate(BaseModel):
     title : str | None = Field(None,max_length=100)
     summary : str | None = None
     content : str | None = None
     status : Status | None = None
-    tags : list[str] | None = Field(None,max_length=10)
+    tags : list[str] | None = Field(None,max_length=30)
     expected_version : datetime
 
 class PostImport(BaseModel):
     title : str = Field(...,max_length=100)
     summary : str | None = None
     status : Status = Status.PUBLISHED
-    tags : list[str] = Field([],max_length=10)
+    tags : list[str] = Field([],max_length=30)
+
+class FileCleaned(BaseModel):
+    filename : str
+    content : str
 
 class PostExport(BaseModel):
     filename : str

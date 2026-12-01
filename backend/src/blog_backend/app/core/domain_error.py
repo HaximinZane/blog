@@ -7,11 +7,11 @@ class DomainError(Exception):
 
 # 下面将会定义一些细致的业务错误
 
-class AuthorNotFound(DomainError):
-    CODE = "AUTHOR_NOT_FOUND"
+class UserNotFound(DomainError):
+    CODE = "USER_NOT_FOUND"
     def __init__(self, id : int):
-        super().__init__(message=f"author {id} not found",
-                         details={"author id" : id})
+        super().__init__(message=f"user {id} not found",
+                         details={"user id" : id})
 
 class PostNotFound(DomainError):
     CODE = "POST_NOT_FOUND"
@@ -60,6 +60,14 @@ class FileTypeError(DomainError):
         super().__init__(
             message=f"file {filename} is not a markdown file",
             details={"filename": filename},
+        )
+
+class FileNameMissing(DomainError):
+    CODE = "FILE_NAME_MISSING"
+    def __init__(self):
+        super().__init__(
+            message="file name is missing",
+            details={},
         )
 
 class UploadFileTooLarge(DomainError):
@@ -124,7 +132,7 @@ class AgentRuntimeError(DomainError):
 # 这个设计便于 JSONResponse 获得参数
 
 STATUS_TABLE : dict[str,int] = {
-    AuthorNotFound.CODE : 404,
+    UserNotFound.CODE : 404,
     PostNotFound.CODE : 404,
     PostAccessDenied.CODE : 403,
     UserPermissionDenied.CODE : 403,

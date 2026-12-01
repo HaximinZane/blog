@@ -11,10 +11,10 @@ class PostRecordInvalid(ServerError):
         super().__init__(message="post record selected from database is invalid",
                          details={})
 
-class AuthorRecordInvalid(ServerError):
-    CODE = "AUTHOR_RECORD_INVALID"
+class UserRecordInvalid(ServerError):
+    CODE = "USER_RECORD_INVALID"
     def __init__(self):
-        super().__init__(message="author record selected from database is invalid",
+        super().__init__(message="user record selected from database is invalid",
                          details={})
 
 class RowLockWithoutTransaction(ServerError):
@@ -35,7 +35,7 @@ class PoolConnectionFailed(ServerError):
 
 SERVER_STATUS_TABLE = {
     PostRecordInvalid.CODE: 500,
-    AuthorRecordInvalid.CODE: 500,
+    UserRecordInvalid.CODE: 500,
     RowLockWithoutTransaction.CODE: 500,
     PoolConnectionFailed.CODE: 500,
 }

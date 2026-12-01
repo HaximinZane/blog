@@ -1,7 +1,7 @@
 from ..core.domain_error import *
 from ..repositories.post_repository import *
 from ..repositories.user_repository import *
-from ..models.post import *
+from ..models.input.post import *
 from .post_service import create_post
 import asyncpg
 

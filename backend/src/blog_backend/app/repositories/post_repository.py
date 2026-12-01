@@ -1,6 +1,6 @@
 import asyncpg
 from pydantic import ValidationError
-from ..models.internal.post import *
+from ..models.output.post import *
 from ..core.domain_error import *
 from ..core.server_error import *
 

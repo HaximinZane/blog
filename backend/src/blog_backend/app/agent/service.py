@@ -1,5 +1,5 @@
 from .client import client
-from ..services.post_service import get_public_post
+from ..services.post_service import get_post_by_id
 from openai.types.responses import Response
 from pydantic import BaseModel
 from ..core.domain_error import AgentRuntimeError
@@ -88,7 +88,9 @@ async def init_prompt(user_prompt):
 async def llm_read_post(conn: Connection,message:str,post_id:int):
 
     agent = client()
-    post = await get_public_post(conn,post_id)
+    post = await get_post_by_id(conn,post_id)
+    if post.status != "published":
+        raise AgentRuntimeError("该帖子未发布，无法使用AI助手")
     prompt = await init_prompt(message)
     for it in prompt:
         if it.get("role") == "user":
