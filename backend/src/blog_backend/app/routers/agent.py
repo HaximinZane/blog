@@ -10,11 +10,11 @@ router = APIRouter(prefix="/api/v1/agent",tags=["Agent"])
 其他简单的功能放在 service.py 
 """
 
-@router.post("/text")
+@router.post("/text",operation_id="askAgent")
 async def agent_text(message:str,conn=Depends(get_conn)):
     return await runtime.run(message,conn)
 
-@router.post("/posts/{post_id}/ask")
+@router.post("/posts/{post_id}/ask",operation_id="askPost")
 async def agent_post_ask(message:str,post_id:int,conn=Depends(get_conn)):
     return await llm_read_post(conn,message,post_id)
 

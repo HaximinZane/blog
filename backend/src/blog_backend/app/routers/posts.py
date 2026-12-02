@@ -11,6 +11,7 @@ router = APIRouter(tags=["posts"],prefix="/api/v1/posts")
 
 
 @router.get("/",
+            operation_id="listPosts",
             response_model=PostPageRecord)
 async def list_posts(conn = Depends(get_conn),
                      skip:int = 0,limit: Annotated[int,Query(le=50,gt=0)] = 10,
@@ -19,13 +20,13 @@ async def list_posts(conn = Depends(get_conn),
     """获取已发布的帖子列表, 支持分页和搜索"""
     return await post_service.list_public_posts(conn,skip,limit,keyword=keyword,tag=tag)
 
-@router.get("/latest",response_model=list[PostRecord])
+@router.get("/latest",operation_id="listLatestPosts",response_model=list[PostRecord])
 async def list_latest_posts(conn = Depends(get_conn),
                             limit: Annotated[int,Query(le=20,gt=0)] = 5):
     """获取最新的已发布的帖子列表, 支持分页和搜索"""
     return await post_service.list_latest_posts(conn,limit)
 
-@router.get("/{post_id}")
+@router.get("/{post_id}",operation_id="getPost")
 async def get_post(post_id : int,
                    conn = Depends(get_conn)):
     """获取某个已发布的帖子的详细信息"""
@@ -37,6 +38,7 @@ async def get_post(post_id : int,
 
 
 @router.get("/author/{author_id}",
+            operation_id="listAuthorPosts",
             response_model=PostPageRecord,
             dependencies=[Depends(author_validation)])
 async def list_posts_by_author(author_id:int,
@@ -49,6 +51,7 @@ async def list_posts_by_author(author_id:int,
 
 
 @router.get("/author/{author_id}/{post_id}",
+            operation_id="getAuthorPost",
             response_model=PostDetailRecord,
             dependencies=[Depends(author_validation)])
 async def get_post_by_author(author_id:int,post_id:int,
@@ -60,6 +63,7 @@ async def get_post_by_author(author_id:int,post_id:int,
     return post
 
 @router.post("/",
+             operation_id="createPost",
              status_code=201,
              dependencies=[Depends(author_validation)])
 async def create_post(author_id : int, 
@@ -69,6 +73,7 @@ async def create_post(author_id : int,
     return await post_service.create_post(conn,author_id,post)
 
 @router.get("/{post_id}/related",
+            operation_id="listRelatedPosts",
             response_model=list[PostRecord])
 async def list_related_posts(post_id:int,
                             limit: Annotated[int,Query(le=20,gt=0)] = 5,
@@ -76,7 +81,9 @@ async def list_related_posts(post_id:int,
     """通过 tags 获取某个帖子的相关帖子列表"""
     return await post_service.list_related_posts(conn,post_id,limit)
 
-@router.patch("/{post_id}",dependencies=[Depends(author_validation)])
+@router.patch("/{post_id}",
+              operation_id="updatePost",
+              dependencies=[Depends(author_validation)])
 async def update_post(post_id:int,author_id:int,
                       post:PostUpdate,
                       conn = Depends(get_conn)):
@@ -84,6 +91,7 @@ async def update_post(post_id:int,author_id:int,
     return await post_service.patch_post(conn,author_id,post_id,post)
 
 @router.delete("/{post_id}",
+               operation_id="deletePost",
                status_code=204,
                dependencies=[Depends(author_validation)])
 async def delete_post(post_id:int,author_id:int,
@@ -92,6 +100,7 @@ async def delete_post(post_id:int,author_id:int,
     await post_service.remove_post(conn,author_id,post_id)
 
 @router.post("/import",
+             operation_id="importMarkdown",
              status_code=201,
              dependencies=[Depends(author_validation)])
 async def import_markdown(file: Annotated[FileCleaned, Depends(file_handler)],
@@ -107,7 +116,9 @@ async def import_markdown(file: Annotated[FileCleaned, Depends(file_handler)],
     )
     return await document_service.import_markdown(conn,author_id,file.filename,post)
 
-@router.get("/{post_id}/export",response_model=PostExport)
+@router.get("/{post_id}/export",
+            operation_id="exportMarkdown",
+            response_model=PostExport)
 async def export_markdown(post_id:int,
                           conn = Depends(get_conn)):
     """导出某个帖子为 markdown 文件"""

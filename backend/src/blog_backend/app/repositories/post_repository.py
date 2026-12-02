@@ -203,14 +203,6 @@ async def insert_tags(
     return tag_ids
 
 
-
-async def select_tags(conn: asyncpg.Connection) -> list[TagRecord]:
-    rows = await conn.fetch("SELECT id, name, slug FROM tags")
-    try :
-        return [TagRecord.model_validate(dict(row)) for row in rows]
-    except ValidationError as e:
-        raise PostRecordInvalid() from e
-
 async def select_post_tags(conn: asyncpg.Connection, post_id: int) -> list[TagRecord]:
     rows = await conn.fetch("""
         SELECT t.id, t.name, t.slug
