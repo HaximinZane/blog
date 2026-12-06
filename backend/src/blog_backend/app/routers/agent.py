@@ -12,7 +12,7 @@ router = APIRouter(prefix="/api/v1/agent",tags=["Agent"])
 
 @router.post("/text",operation_id="askAgent")
 async def agent_text(message:str,conn=Depends(get_conn)):
-    return await runtime.run(message,conn)
+    return await runtime.run(message,conn) # type: ignore
 
 @router.post("/posts/{post_id}/ask",operation_id="askPost")
 async def agent_post_ask(message:str,post_id:int,conn=Depends(get_conn)):

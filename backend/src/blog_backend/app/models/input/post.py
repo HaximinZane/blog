@@ -7,6 +7,13 @@ class Status(str,Enum):
     PUBLISHED = "published"
     ARCHIVED = "archived"
 
+class PostQuery(BaseModel):
+    skip : int = 0
+    limit : int = Field(10,le=50,gt=0)
+    keyword : str | None = Field(None,max_length=100)
+    tag : str | None = None
+
+
 class PostCreate(BaseModel):
     title : str = Field(...,max_length=100)
     summary : str | None = None

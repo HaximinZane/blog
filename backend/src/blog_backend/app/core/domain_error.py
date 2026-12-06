@@ -9,9 +9,9 @@ class DomainError(Exception):
 
 class UserNotFound(DomainError):
     CODE = "USER_NOT_FOUND"
-    def __init__(self, id : int):
-        super().__init__(message=f"user {id} not found",
-                         details={"user id" : id})
+    def __init__(self, user : int|str):
+        super().__init__(message=f"user {user} not found",
+                         details={"user" : user})
 
 class PostNotFound(DomainError):
     CODE = "POST_NOT_FOUND"
@@ -95,8 +95,33 @@ class ExportPermissionDenied(DomainError):
             message=f"export post {post_id} is forbidden, the post status must be 'published'",
             details={"post id": post_id},
         )
-# 下面会定义一下 agent 错误
 
+class AuthenticationFailed(DomainError):
+    CODE = "AUTHENTICATION_FAILED"
+    def __init__(self, username: str):
+        super().__init__(
+            message=f"authentication failed for user {username}",
+            details={"username": username},
+        )
+
+class SessionNotFound(DomainError):
+    CODE = "SESSION_NOT_FOUND"
+    def __init__(self, session: str):
+        super().__init__(
+            message=f"session {session} not found",
+            details={"session": session},
+        )
+
+class UserAlreadyExists(DomainError):
+    CODE = "USER_ALREADY_EXISTS"
+    def __init__(self, username: str):
+        super().__init__(
+            message=f"user {username} already exists",
+            details={"username": username},
+        )
+
+
+# 下面会定义一下 agent 错误
 
 class ModelConfigMissing(DomainError):
     CODE = "MODEL_CONFIG_MISSING"
@@ -128,6 +153,31 @@ class AgentRuntimeError(DomainError):
             message="agent running error caused by model provider",
             details={"model" : model}
         )
+
+# 下面定义一些安全错误
+class CsrfRejected(DomainError):
+    CODE = "CSRF_REJECTED"
+    def __init__(self, csrf_token:str|None = None):
+        super().__init__(
+            message=f"csrf token {csrf_token} rejected",
+            details={"csrf token" : csrf_token}
+        )
+
+class InvalidContentType(DomainError):
+    CODE = "INVALID_CONTENT_TYPE"
+    def __init__(self, content_type:str|None = None):
+        super().__init__(
+            message=f"content type {content_type} is invalid, must be application/json",
+            details={"content type" : content_type}
+        )
+
+class OriginNotTrusted(DomainError):
+    CODE = "ORIGIN_NOT_TRUSTED"
+    def __init__(self, origin:str|None = None):
+        super().__init__(
+            message=f"origin {origin} is not trusted",
+            details={"origin" : origin}
+        )
 # 下面是错误与对应的 status_code 表，
 # 这个设计便于 JSONResponse 获得参数
 
@@ -139,9 +189,21 @@ STATUS_TABLE : dict[str,int] = {
     UserInactive.CODE : 403,
     PostVersionConflict.CODE : 409,
     FileTypeError.CODE : 422,
+    UserAlreadyExists.CODE : 409,
+    FileNameMissing.CODE : 422,
+    UploadFileTooLarge.CODE : 413,
+    SessionNotFound.CODE : 401,
+    FileDecodeFailed.CODE : 422,
+    ExportPermissionDenied.CODE : 403,
+    AuthenticationFailed.CODE : 401,
+
 
     ModelConfigMissing.CODE : 400,
     ModelAuthFailed.CODE : 400,
     ModelTransientFailed.CODE : 400,
-    AgentRuntimeError.CODE : 400
+    AgentRuntimeError.CODE : 400,
+
+    CsrfRejected.CODE : 403,
+    InvalidContentType.CODE : 415,
+    OriginNotTrusted.CODE : 403,
 }

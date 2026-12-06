@@ -4,6 +4,7 @@
   "type": "module",
   "scripts": {
     "test": "node tests/e2e.mjs",
+    "test:documents": "node tests/documents.mjs",
     "test:agent": "node tests/agent.mjs",
     "test:agent-success": "node tests/agent.mjs --require-success",
     "test:pagination": "node tests/pagination.mjs"

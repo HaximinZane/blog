@@ -1,7 +1,9 @@
 import { latestPosts } from "../api.js";
+import { initializeAuth } from "../auth.js";
 import { $, showError, readListState, initSearch, loadList, authorNames, postCard, renderTitles, setupAgent } from "../shared.js";
 
 setupAgent();
+initializeAuth();
 const back = location.pathname + location.search;
 
 async function showLatest() {

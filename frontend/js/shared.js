@@ -4,6 +4,7 @@ export const $ = id => document.getElementById(id);
 export const STATUS_NAMES = { draft: "草稿", published: "已发布", archived: "已归档" };
 const markdown = window.markdownit({ html: false });
 const authors = new Map();
+export const APP_ROOT = new URL("./", location.href);
 
 export function element(tag, text, className) {
   const node = document.createElement(tag);
@@ -60,7 +61,8 @@ export function returnUrl(defaultPage = "index.html") {
   const raw = new URLSearchParams(location.search).get("return");
   if (raw === null) return new URL(defaultPage, location.href).pathname;
   const url = new URL(raw, location.href);
-  if (url.origin !== location.origin || !["/", "/index.html", "/manage.html"].includes(url.pathname)) {
+  const allowed = [APP_ROOT.pathname, new URL("index.html", APP_ROOT).pathname, new URL("manage.html", APP_ROOT).pathname];
+  if (url.origin !== location.origin || !allowed.includes(url.pathname)) {
     throw new Error("返回列表的地址无效。");
   }
   return url.pathname + url.search;

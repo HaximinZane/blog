@@ -1,5 +1,3 @@
-import os
-from dotenv import load_dotenv
 from openai import AsyncOpenAI
 from openai.types.responses import Response
 from openai import (
@@ -7,11 +5,7 @@ from openai import (
     InternalServerError, OpenAIError, PermissionDeniedError, RateLimitError,
 )
 from ..core.domain_error import ModelConfigMissing,ModelAuthFailed,ModelTransientFailed
-
-load_dotenv()
-MODEL = os.environ["LLM_MODEL"]
-APIKEY = os.getenv("LLM_API_KEY")
-BASEURL = os.getenv("LLM_BASEURL")
+from ..core.config import Settings,get_settings
 
 class client:
     def __init__(self,model : str | None = None,
@@ -20,9 +14,10 @@ class client:
         """
         初始化 _client 为 OpenAI SDK 异步client
         """
-        self.model = model or MODEL
-        apikey = apikey or APIKEY
-        baseurl = baseurl or BASEURL
+        settings = get_settings()
+        self.model = model or settings.model_name
+        apikey = apikey or settings.model_apikey
+        baseurl = baseurl or settings.model_baseurl
 
         if not self.model:
             raise ModelConfigMissing("model id")

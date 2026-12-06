@@ -11,9 +11,12 @@
 <body>
   <nav class="site-nav" aria-label="主导航">
     <a href="index.html" aria-current="page">首页</a>
-    <a href="editor.html">创建帖子</a>
-    <a href="manage.html">我的帖子</a>
+    <a href="editor.html" data-login-required hidden>创建帖子</a>
+    <a href="editor.html?import=1" data-login-required hidden>导入 Markdown</a>
+    <a href="manage.html" data-login-required hidden>我的帖子</a>
+    <span id="account-actions" class="account-actions"></span>
   </nav>
+  <p id="account-error" class="error account-error" role="alert" hidden></p>
   <main class="home-layout">
     <aside class="agent-panel" aria-labelledby="agent-heading">
       <h2 id="agent-heading">Agent 问答</h2>

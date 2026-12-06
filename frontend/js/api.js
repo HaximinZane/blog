@@ -1,5 +1,4 @@
-export const API_BASE = "http://127.0.0.1:8000";
-export const AUTHOR_ID = 1;
+export const API_BASE = `${location.protocol}//${location.hostname}:8000`;
 export const PAGE_SIZE = 10;
 
 export class RequestError extends Error {
@@ -15,15 +14,25 @@ function requireValue(condition, message) {
   if (!condition) throw new RequestError(message);
 }
 
-async function request(path, { method = "GET", params = {}, body, status = 200 } = {}) {
+async function request(path, { method = "GET", params = {}, body, status = 200, csrf = false } = {}) {
   const url = new URL(path, API_BASE);
   for (const [name, value] of Object.entries(params)) {
     if (value !== undefined && value !== null && value !== "") url.searchParams.set(name, value);
   }
-  const options = { method, headers: { Accept: "application/json" } };
-  if (body !== undefined) {
+  const options = { method, credentials: "include", headers: { Accept: "application/json" } };
+  if (body instanceof FormData) {
+    options.body = body;
+  } else if (body !== undefined || ["POST", "PATCH", "DELETE"].includes(method)) {
     options.headers["Content-Type"] = "application/json";
-    options.body = JSON.stringify(body);
+    if (body !== undefined) options.body = JSON.stringify(body);
+  }
+  if (csrf) {
+    const token = await window.cookieStore.get("csrf_token");
+    if (!token) {
+      document.dispatchEvent(new Event("session-expired"));
+      throw new RequestError("登录状态已失效，请重新登录。", { status: 401, code: "SESSION_NOT_FOUND", kind: "http" });
+    }
+    options.headers["X-CSRF-Token"] = token.value;
   }
   let response;
   try {
@@ -41,12 +50,14 @@ async function request(path, { method = "GET", params = {}, body, status = 200 }
     });
   }
   if (!response.ok) {
+    if (data.code === "SESSION_NOT_FOUND") document.dispatchEvent(new Event("session-expired"));
     let detail;
     if (Array.isArray(data.detail)) {
       detail = data.detail.map(item => `${item.loc.join(" / ")}：${item.msg}`).join("；");
     } else {
       detail = typeof data.detail === "string" ? data.detail : `请求失败（HTTP ${response.status}）`;
     }
+    if (data.code === "SESSION_NOT_FOUND") detail = "登录状态已失效，请重新登录。";
     throw new RequestError(detail, { status: response.status, code: data.code, kind: "http" });
   }
   requireValue(response.status === status, `后端返回了未约定的状态（HTTP ${response.status}）。`);
@@ -70,7 +81,7 @@ function postArray(posts) {
 }
 
 export async function listPosts({ page = 1, keyword = "", tag = "" } = {}, own = false) {
-  const path = own ? `/api/v1/posts/author/${AUTHOR_ID}` : "/api/v1/posts/";
+  const path = own ? "/api/v1/posts/me" : "/api/v1/posts/";
   const data = await request(path, { params: { skip: (page - 1) * PAGE_SIZE, limit: PAGE_SIZE, keyword, tag } });
   requireValue(data && Number.isSafeInteger(data.total) && data.total >= 0
     && Number.isSafeInteger(data.skip) && data.skip >= 0 && data.limit === PAGE_SIZE,
@@ -80,7 +91,7 @@ export async function listPosts({ page = 1, keyword = "", tag = "" } = {}, own =
 }
 
 export async function getPost(id, own = false) {
-  return postRecord(await request(own ? `/api/v1/posts/author/${AUTHOR_ID}/${id}` : `/api/v1/posts/${id}`), true);
+  return postRecord(await request(own ? `/api/v1/posts/me/${id}` : `/api/v1/posts/${id}`), true);
 }
 
 export async function latestPosts() {
@@ -99,25 +110,67 @@ export async function getTags() {
 }
 
 export async function getAuthor(id) {
-  const author = await request(`/api/v1/users/user/${id}`);
+  const author = await request(`/api/v1/users/${id}`);
   requireValue(author && typeof author.username === "string", "作者响应缺少 username 字段。");
   return author;
 }
 
 export async function createPost(body) {
-  const id = await request("/api/v1/posts/", { method: "POST", params: { author_id: AUTHOR_ID }, body, status: 201 });
+  const id = await request("/api/v1/posts/", { method: "POST", csrf: true, body, status: 201 });
   requireValue(Number.isSafeInteger(id) && id > 0, "创建响应没有返回有效的文章编号。");
   return id;
 }
 
 export async function updatePost(id, body) {
   return postRecord(await request(`/api/v1/posts/${id}`, {
-    method: "PATCH", params: { author_id: AUTHOR_ID }, body,
+    method: "PATCH", csrf: true, body,
   }), true);
 }
 
 export function deletePost(id) {
-  return request(`/api/v1/posts/${id}`, { method: "DELETE", params: { author_id: AUTHOR_ID }, status: 204 });
+  return request(`/api/v1/posts/${id}`, { method: "DELETE", csrf: true, status: 204 });
+}
+
+export async function getCurrentUser() {
+  try {
+    return await request("/api/v1/auth/me");
+  } catch (error) {
+    if (error.status === 401 && error.code === "SESSION_NOT_FOUND") return null;
+    throw error;
+  }
+}
+
+export function registerUser(body) {
+  return request("/api/v1/auth/register", { method: "POST", body, status: 201 });
+}
+
+export async function loginUser(body) {
+  const id = await request("/api/v1/auth/login", { method: "POST", body, status: 201 });
+  const user = await getCurrentUser();
+  requireValue(user && user.id === id, "登录后的会话无法读取，请检查 cookie 设置。");
+  return user;
+}
+
+export function logoutUser() {
+  return request("/api/v1/auth/logout", { method: "POST", csrf: true, status: 204 });
+}
+
+export async function importMarkdown(file, values) {
+  const form = new FormData();
+  form.append("file", file);
+  form.append("title", values.title);
+  if (values.summary !== null) form.append("summary", values.summary);
+  form.append("status", values.status);
+  for (const tag of values.tags) form.append("tags", tag);
+  const id = await request("/api/v1/posts/import", { method: "POST", csrf: true, body: form, status: 201 });
+  requireValue(Number.isSafeInteger(id) && id > 0, "导入响应没有返回有效的文章编号。");
+  return id;
+}
+
+export async function exportMarkdown(id) {
+  const data = await request(`/api/v1/posts/${id}/export`);
+  requireValue(data && typeof data.filename === "string" && typeof data.content === "string", "导出响应缺少文件名或正文。");
+  return data;
 }
 
 export async function askAgent(message, id) {

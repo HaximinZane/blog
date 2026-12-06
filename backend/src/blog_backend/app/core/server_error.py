@@ -33,10 +33,27 @@ class PoolConnectionFailed(ServerError):
             details={},
         )
 
+class UserInsertFailed(ServerError):
+    CODE = "USER_INSERT_FAILED"
+    def __init__(self, username: str):
+        super().__init__(message=f"failed to insert user {username}",
+                         details={"username": username})
+
+class AuthSessionInsertFailed(ServerError):
+    CODE = "AUTH_SESSION_INSERT_FAILED"
+    def __init__(self, user_id: int):
+        super().__init__(
+            message=f"failed to insert auth session for user {user_id}",
+            details={"user id": user_id},
+        )
+
+
 SERVER_STATUS_TABLE = {
     PostRecordInvalid.CODE: 500,
     UserRecordInvalid.CODE: 500,
     RowLockWithoutTransaction.CODE: 500,
     PoolConnectionFailed.CODE: 500,
+    UserInsertFailed.CODE: 500,
+    AuthSessionInsertFailed.CODE: 500,
 }
 

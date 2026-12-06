@@ -10,8 +10,13 @@
 </head>
 <body>
   <nav class="site-nav" aria-label="主导航">
-    <a href="index.html">首页</a><a href="editor.html">创建帖子</a><a href="manage.html" aria-current="page">我的帖子</a>
+    <a href="index.html">首页</a>
+    <a href="editor.html" data-login-required hidden>创建帖子</a>
+    <a href="editor.html?import=1" data-login-required hidden>导入 Markdown</a>
+    <a href="manage.html" data-login-required hidden aria-current="page">我的帖子</a>
+    <span id="account-actions" class="account-actions"></span>
   </nav>
+  <p id="account-error" class="error account-error" role="alert" hidden></p>
   <main>
     <h1>我的帖子</h1>
     <form id="search-form" class="pure-form search-form" role="search">

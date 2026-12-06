@@ -10,11 +10,20 @@
 </head>
 <body>
   <nav class="site-nav" aria-label="主导航">
-    <a href="index.html">首页</a><a href="editor.html">创建帖子</a><a href="manage.html">我的帖子</a>
+    <a href="index.html">首页</a>
+    <a href="editor.html" data-login-required hidden>创建帖子</a>
+    <a href="editor.html?import=1" data-login-required hidden>导入 Markdown</a>
+    <a href="manage.html" data-login-required hidden>我的帖子</a>
+    <span id="account-actions" class="account-actions"></span>
   </nav>
+  <p id="account-error" class="error account-error" role="alert" hidden></p>
   <main class="reading-page">
     <p id="post-wait" role="status">正在加载文章…</p>
     <p id="post-error" class="error" role="alert" hidden></p>
+    <div class="actions">
+      <a id="edit-link" hidden>编辑</a>
+      <button id="export-post" class="pure-button" type="button" hidden>下载 Markdown</button>
+    </div>
     <article id="post" hidden>
       <h1 id="post-title"></h1>
       <p id="post-metadata" class="metadata"></p>
@@ -23,11 +32,9 @@
       <div id="post-summary" class="post-summary markdown"></div>
       <div id="post-content" class="markdown"></div>
     </article>
-    <div class="actions">
-      <a id="back-link" href="index.html">返回列表</a>
-      <a id="edit-link" hidden>继续编辑</a>
-      <a href="manage.html">返回我的帖子</a>
-    </div>
+
+    <p id="export-status" role="status" hidden></p>
+    <p id="export-error" class="error" role="alert" hidden></p>
     <section id="related-section" hidden>
       <h2>相关文章</h2>
       <p id="related-wait" role="status">正在加载…</p>

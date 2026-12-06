@@ -1,12 +1,11 @@
-from dotenv import load_dotenv
 import os
 import asyncpg
 from fastapi import Request
 from .server_error import PoolConnectionFailed
+from ..core.config import get_settings,Settings
 
-load_dotenv()
-dsn = os.getenv("DSN")
-
+settings = get_settings()
+dsn = settings.database_url.get_secret_value()
 async def create_app_pool() -> asyncpg.pool.Pool:
     try:
         pool = await asyncpg.create_pool(dsn=dsn)

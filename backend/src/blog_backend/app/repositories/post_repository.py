@@ -93,16 +93,19 @@ async def select_posts_by_author(
     skip: int,
     limit: int,
     keyword: str | None = None,
-    tag: str | None = None
+    tag: str | None = None,
+    contain_drafts: bool = False
 ) -> PostPageRecord:
     """
     分页获取某个作者的已发布的帖子
     """
-    rows = await conn.fetch("""
+    status_filter = "" if contain_drafts else "AND status = 'published'"
+    rows = await conn.fetch(f"""
         SELECT id, author_id, title, summary, status, published_at, updated_at,
         ARRAY(SELECT t.name FROM tags t JOIN post_tags pt ON t.id = pt.tag_id WHERE pt.post_id = p.id) AS tags
         FROM posts p
         WHERE author_id = $1
+        {status_filter}
         AND ($2::text IS NULL 
             OR title ILIKE '%' || $2 || '%' 
             OR summary ILIKE '%' || $2 || '%' 
@@ -115,13 +118,14 @@ async def select_posts_by_author(
             WHERE t.slug = $3))
         ORDER BY id
         LIMIT $4 OFFSET $5
-    """, author_id, keyword, tag, limit, skip)
+    """, author_id, keyword, tag.casefold() if tag else None, limit, skip)
     try:
         return PostPageRecord(
             posts=[PostRecord.model_validate(dict(row)) for row in rows],  
-            total=await conn.fetchval("""
+            total=await conn.fetchval(f"""
                 SELECT COUNT(*) FROM posts
                 WHERE author_id = $1
+                {status_filter}
                 AND ($2::text IS NULL 
                     OR title ILIKE '%' || $2 || '%' 
                     OR summary ILIKE '%' || $2 || '%' 

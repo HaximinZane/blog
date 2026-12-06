@@ -1,4 +1,5 @@
-import { AUTHOR_ID, getPost, relatedPosts, getAuthor } from "../api.js";
+import { getPost, relatedPosts, getAuthor, exportMarkdown } from "../api.js";
+import { initializeAuth, authUrl } from "../auth.js";
 import { $, STATUS_NAMES, showError, readId, returnUrl, editorUrl, renderMarkdown, renderTitles, setupAgent } from "../shared.js";
 
 async function showRelated(id, back) {
@@ -18,7 +19,12 @@ async function showPost() {
     const view = new URLSearchParams(location.search).get("view");
     if (view !== null && view !== "author") throw new Error("文章查看方式无效。");
     const back = returnUrl();
-    $("back-link").href = back;
+    const auth = await initializeAuth();
+    if (view === "author" && !auth.user) {
+      if (auth.error) throw auth.error;
+      location.replace(authUrl());
+      return;
+    }
     const post = await getPost(id, view === "author");
     const author = await getAuthor(post.author_id);
     document.title = post.title;
@@ -37,11 +43,12 @@ async function showPost() {
     renderMarkdown($("post-summary"), post.summary ?? "");
     renderMarkdown($("post-content"), post.content);
     $("post").hidden = false;
-    if (post.author_id === AUTHOR_ID) {
+    if (post.author_id === auth.user?.id) {
       $("edit-link").href = editorUrl(post.id, back);
       $("edit-link").hidden = false;
     }
     if (post.status === "published") {
+      setupExport(id);
       showRelated(id, back);
       $("article-agent").hidden = false;
       setupAgent(id);
@@ -51,6 +58,37 @@ async function showPost() {
   } finally {
     $("post-wait").hidden = true;
   }
+}
+
+function setupExport(id) {
+  const button = $("export-post");
+  button.hidden = false;
+  button.addEventListener("click", async () => {
+    if (button.disabled) return;
+    button.disabled = true;
+    $("export-error").hidden = true;
+    $("export-status").hidden = true;
+    try {
+      const file = await exportMarkdown(id);
+      const url = URL.createObjectURL(new Blob([file.content], { type: "text/markdown;charset=utf-8" }));
+      const anchor = document.createElement("a");
+      anchor.href = url;
+      anchor.download = file.filename;
+      document.body.append(anchor);
+      try {
+        anchor.click();
+      } finally {
+        anchor.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      }
+      $("export-status").textContent = "已发起下载。";
+      $("export-status").hidden = false;
+    } catch (error) {
+      showError($("export-error"), error);
+    } finally {
+      button.disabled = false;
+    }
+  });
 }
 
 showPost();

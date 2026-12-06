@@ -1,7 +1,9 @@
-import { getPost, getTags, createPost, updatePost } from "../api.js";
+import { getPost, getTags, createPost, updatePost, importMarkdown } from "../api.js";
+import { requireUser } from "../auth.js";
 import { $, element, showError, readId, returnUrl, postUrl } from "../shared.js";
 
 const editing = new URLSearchParams(location.search).has("id");
+const importing = !editing && new URLSearchParams(location.search).get("import") === "1";
 let id;
 let back;
 let original = null;
@@ -75,14 +77,27 @@ function collectForm() {
   const title = $("title").value.trim();
   const content = $("content").value;
   $("title").setCustomValidity(title ? "" : "请输入标题。");
-  $("content").setCustomValidity(content.trim() ? "" : "请输入正文。");
+  $("content").setCustomValidity(importing || content.trim() ? "" : "请输入正文。");
   if (!$("editor-form").reportValidity()) return null;
   const tags = [...new Set([...selectedTags,
     ...[...$("new-tags").querySelectorAll("input")].map(input => input.value.trim()).filter(Boolean)])];
-  if (tags.length > 10) throw new Error("最多可以选择或添加10个标签。");
+  if (tags.length > 30) throw new Error("最多可以选择或添加30个标签。");
   if (tags.some(tag => Array.from(tag).length > 50)) throw new Error("每个标签最多包含50个字符。");
   return { title, content, summary: $("summary").value.trim() || null, status: $("status").value, tags };
 }
+
+function selectedFile() {
+  const file = $("markdown-file").files[0];
+  if (!file) throw new Error("请选择 Markdown 文件。");
+  if (!file.name.endsWith(".md")) throw new Error("文件扩展名必须是 .md。");
+  if (file.size > 5 * 1024 * 1024) throw new Error("Markdown 文件最多为5MB。");
+  return file;
+}
+
+$("markdown-file").addEventListener("change", () => {
+  const file = $("markdown-file").files[0];
+  if (file && !$("title").value.trim()) $("title").value = Array.from(file.name.replace(/\.md$/, "")).slice(0, 100).join("");
+});
 
 $("add-tag").addEventListener("click", addTagInput);
 for (const field of ["title", "content"]) $(field).addEventListener("input", () => $(field).setCustomValidity(""));
@@ -93,7 +108,9 @@ $("editor-form").addEventListener("submit", async event => {
   $("editor-error").hidden = true;
   $("editor-status").hidden = true;
   let values;
+  let file;
   try {
+    if (importing) file = selectedFile();
     values = collectForm();
     if (!values) return;
     if (editing) {
@@ -121,7 +138,10 @@ $("editor-form").addEventListener("submit", async event => {
   $("editor-status").textContent = "正在保存…";
   $("editor-status").hidden = false;
   try {
-    const post = editing ? await updatePost(id, values) : { id: await createPost(values), status: values.status };
+    let post;
+    if (editing) post = await updatePost(id, values);
+    else if (importing) post = { id: await importMarkdown(file, values), status: values.status };
+    else post = { id: await createPost(values), status: values.status };
     location.href = postUrl(post, back);
   } catch (error) {
     $("editor-status").hidden = true;
@@ -162,9 +182,21 @@ $("reload-post").addEventListener("click", async () => {
 
 async function init() {
   try {
+    if (!await requireUser()) return;
     back = returnUrl("manage.html");
     $("cancel-edit").href = back;
-    $("cancel-edit").textContent = back.startsWith("/manage.html") ? "返回我的帖子" : "返回列表";
+    $("cancel-edit").textContent = new URL(back, location.href).pathname === new URL("manage.html", location.href).pathname ? "返回我的帖子" : "返回列表";
+    if (importing) {
+      document.title = "导入 Markdown";
+      $("editor-heading").textContent = "导入 Markdown";
+      $("import-fields").hidden = false;
+      $("markdown-file").disabled = false;
+      $("markdown-file").required = true;
+      $("content").disabled = true;
+      $("content").hidden = true;
+      $("content").required = false;
+      $("content-label").hidden = true;
+    }
     if (editing) {
       id = readId();
       document.title = "编辑帖子";

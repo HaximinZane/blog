@@ -7,15 +7,6 @@ from typing import Annotated
 from fastapi import File, UploadFile
 from ..core.database import get_conn
 
-async def author_validation(author_id:int,conn:asyncpg.Connection = Depends(get_conn)):
-    """
-    验证用户是否是作者
-    """
-    user = await select_user_by_id(conn, author_id)
-    if user.role == "reader":
-        raise UserPermissionDenied(author_id)
-    if user.is_active == False:
-        raise UserInactive(author_id)  
 
 async def file_handler(file: Annotated[UploadFile, File()]) -> FileCleaned:
     """
@@ -26,7 +17,9 @@ async def file_handler(file: Annotated[UploadFile, File()]) -> FileCleaned:
         raise UploadFileTooLarge(file.filename, MAX_SIZE)
     if file.filename is None:
         raise FileNameMissing()
-    raw = await file.read(MAX_SIZE)
+    raw = await file.read(MAX_SIZE+1)
+    if len(raw) > MAX_SIZE:
+        raise UploadFileTooLarge(file.filename, MAX_SIZE)
     try:
         return FileCleaned(filename=file.filename, content=raw.decode("utf-8"))
     except UnicodeDecodeError:

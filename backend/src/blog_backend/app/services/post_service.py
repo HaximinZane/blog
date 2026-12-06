@@ -6,18 +6,19 @@ from ..repositories.post_repository import *
 from ..repositories.user_repository import *
 
 async def list_public_posts(conn: asyncpg.Connection,
-                            skip:int ,limit:int,
-                            keyword: str | None = None,tag: str | None = None
+                            query: PostQuery
                             ) -> PostPageRecord: 
     """
     有分页地批量获取已发布的帖子的粗略信息,
     分页是 skip + limit,
     获取的内容由 ListPost pydantic 类规范
     """
-    return await select_public_page(conn,skip,limit,keyword=keyword,tag=tag)
+    return await select_public_page(conn,
+                                    query.skip,query.limit,
+                                    keyword=query.keyword,tag=query.tag)
 
 async def get_post_by_id(conn:asyncpg.Connection, 
-                          post_id : int) -> PostDetailRecord:
+                         post_id : int) -> PostDetailRecord:
     """
     通过 post_id 来获取某个帖子的详细信息
     """
@@ -26,15 +27,18 @@ async def get_post_by_id(conn:asyncpg.Connection,
 
 async def list_posts_by_author(conn: asyncpg.Connection, 
                                author_id:int, 
-                               skip:int ,limit:int,
-                               keyword: str | None = None,tag: str | None = None
+                               query: PostQuery,
+                               contain_draft: bool = False
                                ) -> PostPageRecord: 
     """
     有分页地批量获取某个作者的已发布的帖子的粗略信息,
     分页是 skip + limit,
     获取的内容由 ListPost pydantic 类规范
     """
-    return await select_posts_by_author(conn,author_id,skip,limit,keyword=keyword,tag=tag)
+    return await select_posts_by_author(conn,author_id,
+                                        query.skip,query.limit,
+                                        keyword=query.keyword,tag=query.tag,
+                                        contain_drafts=contain_draft)
 
 
 async def clean_tags(tags:list):

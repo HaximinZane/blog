@@ -10,8 +10,13 @@
 </head>
 <body>
   <nav class="site-nav" aria-label="主导航">
-    <a href="index.html">首页</a><a href="editor.html">创建帖子</a><a href="manage.html">我的帖子</a>
+    <a href="index.html">首页</a>
+    <a href="editor.html" data-login-required hidden>创建帖子</a>
+    <a href="editor.html?import=1" data-login-required hidden>导入 Markdown</a>
+    <a href="manage.html" data-login-required hidden>我的帖子</a>
+    <span id="account-actions" class="account-actions"></span>
   </nav>
+  <p id="account-error" class="error account-error" role="alert" hidden></p>
   <main class="editor-page">
     <h1 id="editor-heading">创建帖子</h1>
     <p id="editor-wait" role="status">正在加载表单…</p>
@@ -24,14 +29,18 @@
         <input id="title" name="title" maxlength="100" required>
         <label for="summary">摘要（选填）</label>
         <textarea id="summary" name="summary" rows="3"></textarea>
-        <label for="content">正文（Markdown）</label>
+        <div id="import-fields" hidden>
+          <label for="markdown-file">Markdown 文件（UTF-8，最多5MB）</label>
+          <input id="markdown-file" type="file" accept=".md,text/markdown" disabled>
+        </div>
+        <label id="content-label" for="content">正文（Markdown）</label>
         <textarea id="content" name="content" rows="22" required></textarea>
         <label for="status">状态</label>
         <select id="status" name="status">
-          <option value="published">已发布</option><option value="draft">草稿</option><option value="archived">已归档</option>
+          <option value="published">发布</option><option value="draft">草稿</option><option value="archived">归档</option>
         </select>
         <div class="tag-editor">
-          <p>标签（最多10个，每个最多50个字符）</p>
+          <p>标签（最多30个，每个最多50个字符）</p>
           <details><summary>选择已有标签</summary><div id="available-tags" class="tag-options"></div></details>
           <div id="selected-tags" class="selected-tags" aria-live="polite"></div>
           <div id="new-tags"></div>

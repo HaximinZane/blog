@@ -1,18 +1,16 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { spawnSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
-import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
+import { SITE, API, api, database as runDatabase, registerAndLogin } from "./support.mjs";
 
-const SITE = (process.env.FRONTEND_URL ?? "http://127.0.0.1:5500").replace(/\/$/, "");
-const API = "http://127.0.0.1:8000";
-const root = fileURLToPath(new URL("../", import.meta.url));
 const prefix = `frontend-documents-${randomUUID().slice(0, 8)}`;
 const ids = [];
 const imported = new Map();
 const failures = [];
 const errors = [];
+const username = `${prefix}-author`;
+const password = `Test-${randomUUID()}`;
 const browser = await chromium.launch({ headless: true });
 const context = await browser.newContext({ acceptDownloads: true });
 const page = await context.newPage();
@@ -21,11 +19,15 @@ page.on("pageerror", error => errors.push(error.message));
 const path = filename => new URL(filename, SITE + "/").pathname;
 
 function database(action) {
-  const result = spawnSync(`${root}../backend/.venv/bin/python`, [`${root}tests/database.py`], {
-    input: JSON.stringify({ action, ids, prefix }), encoding: "utf8",
+  return runDatabase(action, prefix, ids, [username]);
+}
+
+async function upload(fields, filename, buffer) {
+  const csrf = (await context.cookies()).find(cookie => cookie.name === "csrf_token");
+  return context.request.post(`${API}/api/v1/posts/import`, {
+    headers: { Origin: new URL(SITE).origin, "X-CSRF-Token": csrf.value },
+    multipart: { ...fields, file: { name: filename, mimeType: "text/markdown", buffer } },
   });
-  assert.equal(result.status, 0, result.error?.message ?? result.stderr);
-  return JSON.parse(result.stdout);
 }
 
 async function test(name, callback) {
@@ -52,17 +54,21 @@ async function download() {
 }
 
 try {
+  await registerAndLogin(page, username, password);
+  const ownId = await api(context, "/api/v1/posts/", {
+    method: "POST", body: { title: `${prefix} 返回链接`, content: "# 返回链接验收", status: "published" },
+  }, 201);
+  ids.push(ownId);
   await test("当前前端目录下的详情和编辑保留返回地址", async () => {
     const back = path("index.html") + "?page=2&tag=c&keyword=C%2B%2B";
-    await page.goto(`${SITE}/post.html?id=3&return=${encodeURIComponent(back)}`);
+    await page.goto(`${SITE}/post.html?id=${ownId}&return=${encodeURIComponent(back)}`);
     await page.locator("#post").waitFor();
     assert.equal(await page.locator("#post-error").isVisible(), false);
-    assert.equal(await page.locator("#back-link").getAttribute("href"), back);
     await page.locator("#edit-link").click();
     await page.waitForFunction(() => !document.getElementById("editor-fields").disabled);
     assert.equal(await page.locator("#cancel-edit").getAttribute("href"), back);
     const ownBack = path("manage.html") + "?page=2";
-    await page.goto(`${SITE}/editor.html?id=3&return=${encodeURIComponent(ownBack)}`);
+    await page.goto(`${SITE}/editor.html?id=${ownId}&return=${encodeURIComponent(ownBack)}`);
     await page.waitForFunction(() => !document.getElementById("editor-fields").disabled);
     assert.equal(await page.locator("#cancel-edit").textContent(), "返回我的帖子");
   });
@@ -135,6 +141,7 @@ try {
         await page.locator("#status").selectOption(status);
         await page.locator("details").click();
         await page.getByRole("checkbox", { name: "SQL", exact: true }).check();
+        await page.getByRole("checkbox", { name: "Python", exact: true }).check();
         const responsePromise = page.waitForResponse(response => new URL(response.url()).pathname === "/api/v1/posts/import");
         await page.locator("#save-post").dblclick();
         const response = await responsePromise;
@@ -149,6 +156,7 @@ try {
         assert.equal(record.content, content);
         assert.equal(record.summary, "导入的摘要");
         assert.equal(record.status, status);
+        assert.deepEqual((await api(context, `/api/v1/posts/me/${id}`)).tags.sort(), ["Python", "SQL"]);
         if (status === "published") {
           const actual = await download();
           assert.equal(actual.filename, `${title}.md`);
@@ -172,17 +180,13 @@ try {
       assert.equal(await page.locator("#save-post").isDisabled(), false);
     });
 
-    await test("后端校验JSON字段和文件扩展名", async () => {
-      for (const [metadata, filename, code] of [
-        ["{", "验证.md", undefined],
-        [JSON.stringify({ status: "draft" }), "验证.md", undefined],
-        [JSON.stringify({ title: `${prefix} 类型校验`, status: "draft" }), "验证.txt", "FILE_TYPE_ERROR"],
+    await test("后端校验表单字段和文件扩展名", async () => {
+      for (const [fields, filename, code] of [
+        [{ status: "draft" }, "验证.md", undefined],
+        [{ title: `${prefix} 类型校验`, status: "draft" }, "验证.txt", "FILE_TYPE_ERROR"],
       ]) {
-        const form = new FormData();
-        form.append("file", new File(["# 正文"], filename, { type: "text/markdown" }));
-        form.append("post_info", metadata);
-        const response = await fetch(`${API}/api/v1/posts/import?author_id=1`, { method: "POST", body: form });
-        assert.equal(response.status, 422, await response.clone().text());
+        const response = await upload(fields, filename, Buffer.from("# 正文"));
+        assert.equal(response.status(), 422, await response.text());
         const error = await response.json();
         if (code) assert.equal(error.code, code);
         else assert.ok(Array.isArray(error.detail));
@@ -192,19 +196,15 @@ try {
     await test("后端允许5MB文件并拒绝超出一个字节的文件", async () => {
       const maxSize = 5 * 1024 * 1024;
       for (const size of [maxSize, maxSize + 1]) {
-        const form = new FormData();
-        form.append("file", new File([Buffer.alloc(size, 65)], "边界.md", { type: "text/markdown" }));
-        form.append("post_info", JSON.stringify({ title: `${prefix} 大小边界 ${size}`, status: "draft", tags: [] }));
-        const response = await fetch(`${API}/api/v1/posts/import?author_id=1`, { method: "POST", body: form });
+        const response = await upload({ title: `${prefix} 大小边界 ${size}`, status: "draft" }, "边界.md", Buffer.alloc(size, 65));
         if (size === maxSize) {
-          assert.equal(response.status, 201, await response.clone().text());
+          assert.equal(response.status(), 201, await response.text());
           const id = await response.json();
           ids.push(id);
-          const saved = await fetch(`${API}/api/v1/posts/author/1/${id}`);
-          assert.equal(saved.status, 200);
-          assert.equal(Buffer.byteLength((await saved.json()).content, "utf8"), maxSize);
+          const saved = await api(context, `/api/v1/posts/me/${id}`);
+          assert.equal(Buffer.byteLength(saved.content, "utf8"), maxSize);
         } else {
-          assert.equal(response.status, 413, await response.clone().text());
+          assert.equal(response.status(), 413, await response.text());
           assert.equal((await response.json()).code, "UPLOAD_FILE_TOO_LARGE");
         }
       }

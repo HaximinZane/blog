@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { chromium } from "playwright";
+import { SITE } from "./support.mjs";
 
 const browser = await chromium.launch({ headless: true });
 const failures = [];
@@ -13,7 +14,7 @@ async function check(name, path, postId) {
     if (new URL(request.url()).pathname.startsWith("/api/v1/agent/")) requests.push(request);
   });
   try {
-    await page.goto(`http://127.0.0.1:5500${path}`);
+    await page.goto(`${SITE}${path}`);
     if (postId !== undefined) await page.locator("#post").waitFor();
     await page.locator("#agent-message").fill("请读取编号为3的文章，简要说明文章标题和它讲解的主要内容。");
     const responsePromise = page.waitForResponse(response => new URL(response.url()).pathname.startsWith("/api/v1/agent/"), { timeout: 180000 });

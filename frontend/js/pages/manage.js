@@ -1,4 +1,5 @@
 import { deletePost } from "../api.js";
+import { requireUser } from "../auth.js";
 import { $, STATUS_NAMES, element, link, showError, readListState, initSearch, loadList, authorNames, postCard, editorUrl } from "../shared.js";
 
 const back = location.pathname + location.search;
@@ -60,11 +61,16 @@ async function showPosts() {
   }
 }
 
-try {
-  state = readListState();
-  initSearch(state, "manage.html");
-  showPosts();
-} catch (error) {
-  $("list-wait").hidden = true;
-  showError($("list-error"), error);
+async function init() {
+  try {
+    if (!await requireUser()) return;
+    state = readListState();
+    initSearch(state, "manage.html");
+    await showPosts();
+  } catch (error) {
+    $("list-wait").hidden = true;
+    showError($("list-error"), error);
+  }
 }
+
+init();

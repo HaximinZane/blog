@@ -17,7 +17,8 @@ async def import_markdown(conn:asyncpg.Connection,
     # 插入帖子
     return await create_post(conn,author_id,post)
 
-async def export_markdown(conn:asyncpg.Connection,post_id:int) -> PostExport:
+async def export_markdown(conn:asyncpg.Connection,
+                          post_id:int) -> PostExport:
     post = await select_post_by_id(conn,post_id,for_update=False)
     if post.status != "published":
         raise ExportPermissionDenied(post_id)
