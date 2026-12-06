@@ -29,7 +29,7 @@ async def get_current_session(request: Annotated[Request, Depends(require_truste
     """
     session = request.cookies.get(settings.session_cookie_name)
     if not session:
-        raise SessionNotFound("No session cookie found")
+        raise SessionNotFound()
     pool = request.app.state.pool
     conn = await pool.acquire()
     try:
@@ -47,7 +47,7 @@ async def require_csrf_token(request: Annotated[Request, Depends(require_trusted
 
     csrf_token = request.headers.get("X-CSRF-Token")
     if not csrf_token or csrf_token != auth.csrf_token:
-        raise CsrfRejected(csrf_token)
+        raise CsrfRejected()
     return auth
 
 async def get_current_user(

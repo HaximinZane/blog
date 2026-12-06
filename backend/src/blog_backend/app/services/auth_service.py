@@ -93,3 +93,17 @@ async def delete_login_session(conn: asyncpg.Connection,
     """
     # 首先计算 session 的哈希值
     await delete_auth_session(conn, session)
+
+async def reset_password(conn: asyncpg.Connection,
+                         reset : UserResetPassword) -> UserRecord:
+    """
+    重置用户密码
+    """
+    # 首先验证用户身份
+    user = await select_user_by_username_for_password(conn, reset.username)
+    if user.email != reset.email:
+        raise AuthenticationFailed(reset.username)
+    # 然后进行密码哈希
+    new_hash_password = await asyncio.to_thread(hash_password, reset.new_password)
+    # 最后更新数据库
+    return await update_user(conn, user.id, UserUpdate.hash_password,new_hash_password)

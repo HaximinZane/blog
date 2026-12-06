@@ -12,10 +12,17 @@ class UserRecord(BaseModel):
     email : EmailStr
     role : UserRole
     is_active : bool
+    created_at : datetime
     model_config = {"extra": "ignore"}
 
 class UserWithPassword(UserRecord):
     hash_password : str
+
+class UserPageRecord(BaseModel):
+    users : list[UserRecord]
+    total : int
+    skip : int
+    limit : int
 
 
 

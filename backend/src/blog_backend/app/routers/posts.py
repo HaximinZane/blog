@@ -28,7 +28,7 @@ async def list_posts(query: Annotated[PostQuery, Query(...)],
 
 @router.get("/latest",operation_id="listLatestPosts",response_model=list[PostRecord])
 async def list_latest_posts(conn = Depends(get_conn),
-                            limit: Annotated[int,Query(le=20,gt=0)] = 5):
+                            limit: Annotated[int,Query(le=50,gt=0)] = 5):
     """获取最新的已发布的帖子列表, 支持分页和搜索"""
     return await post_service.list_latest_posts(conn,limit)
 
@@ -38,15 +38,16 @@ async def list_latest_posts(conn = Depends(get_conn),
             response_model=PostPageRecord,)
 async def list_self_posts_by_author(query: Annotated[PostQuery, Query(...)],
                                     user: Annotated[UserRecord, Depends(get_current_user)],
+                                    status: Annotated[list[Status], Query()] = [Status.PUBLISHED],
                                     conn = Depends(get_conn),
 ):
     """
     获取作者自己的的所有帖子列表, 
-    包括草稿,
+    可自选状态
     支持分页和搜索, 
     需要登录
     """
-    return await post_service.list_posts_by_author(conn,user.id,query,contain_draft=True)
+    return await post_service.list_posts_by_author(conn,user.id,query,status)
 
 
 @router.get("/{post_id}",operation_id="getPost")
@@ -79,8 +80,7 @@ async def get_post_by_author(user:Annotated[UserRecord, Depends(get_current_user
                              post_id:int,
                              conn = Depends(get_conn)):
     """
-    获取自己某个帖子的详细信息, 
-    支持看草稿
+    获取自己某个帖子的详细信息
     """
     post = await post_service.get_post_by_id(conn,post_id)
     if post.author_id != user.id:
@@ -102,7 +102,7 @@ async def create_post(user: Annotated[UserRecord, Depends(get_current_user)],
             operation_id="listRelatedPosts",
             response_model=list[PostRecord])
 async def list_related_posts(post_id:int,
-                            limit: Annotated[int,Query(le=20,gt=0)] = 5,
+                            limit: Annotated[int,Query(le=50,gt=0)] = 5,
                             conn=Depends(get_conn),):
     """通过 tags 获取某个帖子的相关帖子列表"""
     return await post_service.list_related_posts(conn,post_id,limit)

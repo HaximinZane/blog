@@ -30,15 +30,17 @@
       <div id="agent-answer" class="markdown" aria-live="polite"></div>
     </aside>
     <div class="main-column">
-      <h1>文章</h1>
-      <form id="search-form" class="pure-form search-form" role="search">
-        <div><label for="keyword">关键词</label><input id="keyword" name="keyword" maxlength="100" type="search"></div>
-        <div><label for="tag">标签</label><select id="tag" name="tag" disabled><option value="">全部标签</option></select></div>
-        <button id="search-button" class="pure-button pure-button-primary" disabled>搜索</button>
-        <a id="clear-search" href="index.html">清除筛选</a>
+      <form id="search-form" class="pure-form search-form home-search" role="search">
+        <div class="search-bar">
+          <select id="search-type" aria-label="搜索类型"><option value="posts">文章</option><option value="authors">作者</option></select>
+          <input id="keyword" name="keyword" maxlength="100" type="search" aria-label="关键词" placeholder="请输入关键词">
+          <button id="search-button" class="pure-button pure-button-primary" disabled>搜索</button>
+          <a id="clear-search" href="index.html">清除筛选</a>
+        </div>
+        <div id="tag-filter"><label for="tag">标签</label><select id="tag" name="tag" disabled><option value="">全部标签</option></select></div>
       </form>
       <p id="search-error" class="error" role="alert" hidden></p>
-      <section aria-labelledby="latest-heading" class="latest-section">
+      <section id="latest-section" aria-labelledby="latest-heading" class="latest-section">
         <h2 id="latest-heading">最新文章</h2>
         <p id="latest-wait" role="status">正在加载…</p>
         <p id="latest-error" class="error" role="alert" hidden></p>

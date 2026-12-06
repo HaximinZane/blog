@@ -1,6 +1,6 @@
 import { getPost, relatedPosts, getAuthor, exportMarkdown } from "../api.js";
 import { initializeAuth, authUrl } from "../auth.js";
-import { $, STATUS_NAMES, showError, readId, returnUrl, editorUrl, renderMarkdown, renderTitles, setupAgent } from "../shared.js";
+import { $, STATUS_NAMES, showError, readId, returnUrl, editorUrl, renderMarkdown, renderTitles, setupAgent, link, authorUrl } from "../shared.js";
 
 async function showRelated(id, back) {
   $("related-section").hidden = false;
@@ -29,7 +29,7 @@ async function showPost() {
     const author = await getAuthor(post.author_id);
     document.title = post.title;
     $("post-title").textContent = post.title;
-    $("post-metadata").textContent = `编号：${post.id}　作者：${author.username}　${STATUS_NAMES[post.status]}`;
+    $("post-metadata").replaceChildren(`编号：${post.id}　作者：`, link(author.username, authorUrl(post.author_id, auth.user)), `　${STATUS_NAMES[post.status]}`);
     const times = [];
     for (const [field, label] of [["published_at", "发布时间"], ["updated_at", "更新时间"]]) {
       if (!post[field]) continue;

@@ -28,17 +28,19 @@ async def get_post_by_id(conn:asyncpg.Connection,
 async def list_posts_by_author(conn: asyncpg.Connection, 
                                author_id:int, 
                                query: PostQuery,
-                               contain_draft: bool = False
+                               status: list[Status] = [Status.PUBLISHED]
                                ) -> PostPageRecord: 
     """
     有分页地批量获取某个作者的已发布的帖子的粗略信息,
     分页是 skip + limit,
     获取的内容由 ListPost pydantic 类规范
     """
+    status_str = [s.value for s in status]
     return await select_posts_by_author(conn,author_id,
                                         query.skip,query.limit,
                                         keyword=query.keyword,tag=query.tag,
-                                        contain_drafts=contain_draft)
+                                        status=status_str
+                                        )
 
 
 async def clean_tags(tags:list):
@@ -85,9 +87,7 @@ async def list_related_posts(conn: asyncpg.Connection,
     获取与某个帖子相关的帖子,
     相关的定义是: 有相同的tag
     """
-    tags = await select_post_tags(conn, post_id)
-    tag_slugs = [tag.slug for tag in tags]
-    return await select_related_posts(conn, post_id, limit, tags=tag_slugs)
+    return await select_related_posts(conn, post_id, limit)
 
 async def patch_post(conn: asyncpg.Connection, 
                      author_id: int, post_id:int,
@@ -103,8 +103,16 @@ async def patch_post(conn: asyncpg.Connection,
             raise PostAccessDenied(post_id)
         if record.updated_at != post.expected_version:
             raise PostVersionConflict(post_id)
+
+        content : dict = post.model_dump(exclude_unset=True,
+                                         exclude={"tags","expected_version"})
+        # 先判断状态的改变
+        if record.status == PostStatus.published and post.status != PostStatus.published:
+            content["published_at"] = None
+        elif record.status != PostStatus.published and post.status == PostStatus.published:
+            content["published_at"] = datetime.now()
         # 更新帖子内容
-        new_id = await update_post(conn, post_id, post.model_dump(exclude_unset=True,exclude={"tags","expected_version"}))
+        new_id = await update_post(conn, post_id, content)
         if post.tags is not None:
             tags,slugs = await clean_tags(post.tags)
             tag_ids = await insert_tags(conn, tags, slugs)

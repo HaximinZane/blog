@@ -16,20 +16,28 @@ async def select_public_page(
     """
     rows = await conn.fetch("""
         SELECT id, author_id, title, summary, status, published_at, updated_at,
-        ARRAY(SELECT t.name FROM tags t JOIN post_tags pt ON t.id = pt.tag_id WHERE pt.post_id = p.id) AS tags
+        ARRAY(SELECT t.name FROM tags t 
+                JOIN post_tags pt ON t.id = pt.tag_id 
+                WHERE pt.post_id = p.id
+        ) AS tags,
+        CASE 
+            WHEN lower(title) ILIKE '%' || lower($1) || '%' THEN 1
+            WHEN lower(summary) ILIKE '%' || lower($1) || '%' THEN 2
+            WHEN lower(content) ILIKE '%' || lower($1) || '%' THEN 3
+        END AS relevance
         FROM posts p
         WHERE status = 'published'
         AND ($1::text IS NULL 
-            OR title ILIKE '%' || $1 || '%' 
-            OR summary ILIKE '%' || $1 || '%' 
-            OR content ILIKE '%' || $1 || '%')
+            OR lower(title) ILIKE '%' || lower($1) || '%' 
+            OR lower(summary) ILIKE '%' || lower($1) || '%' 
+            OR lower(content) ILIKE '%' || lower($1) || '%')
         AND ($2::text IS NULL 
             OR id IN 
             (SELECT pt.post_id 
             FROM post_tags pt 
             JOIN tags t ON pt.tag_id = t.id 
             WHERE t.slug = $2))
-        ORDER BY id 
+        ORDER BY relevance, updated_at DESC NULLS LAST, id
         OFFSET $3 LIMIT $4""",
         keyword, tag.casefold() if tag else None, skip, limit
     )
@@ -94,29 +102,34 @@ async def select_posts_by_author(
     limit: int,
     keyword: str | None = None,
     tag: str | None = None,
-    contain_drafts: bool = False
+    status: list[str] = ["published"]
 ) -> PostPageRecord:
     """
-    分页获取某个作者的已发布的帖子
+    分页获取某个作者的帖子
     """
-    status_filter = "" if contain_drafts else "AND status = 'published'"
+    status_filter = f"AND status IN ({','.join(f'\'{s}\'' for s in status)})"
     rows = await conn.fetch(f"""
         SELECT id, author_id, title, summary, status, published_at, updated_at,
-        ARRAY(SELECT t.name FROM tags t JOIN post_tags pt ON t.id = pt.tag_id WHERE pt.post_id = p.id) AS tags
+        ARRAY(SELECT t.name FROM tags t JOIN post_tags pt ON t.id = pt.tag_id WHERE pt.post_id = p.id) AS tags,
+        CASE
+            WHEN lower(title) ILIKE '%' || lower($2) || '%' THEN 1
+            WHEN lower(summary) ILIKE '%' || lower($2) || '%' THEN 2
+            WHEN lower(content) ILIKE '%' || lower($2) || '%' THEN 3
+        END AS relevance
         FROM posts p
         WHERE author_id = $1
         {status_filter}
         AND ($2::text IS NULL 
-            OR title ILIKE '%' || $2 || '%' 
-            OR summary ILIKE '%' || $2 || '%' 
-            OR content ILIKE '%' || $2 || '%')
+            OR lower(title) ILIKE '%' || lower($2) || '%' 
+            OR lower(summary) ILIKE '%' || lower($2) || '%' 
+            OR lower(content) ILIKE '%' || lower($2) || '%')
         AND ($3::text IS NULL 
             OR id IN 
             (SELECT pt.post_id 
             FROM post_tags pt 
             JOIN tags t ON pt.tag_id = t.id 
             WHERE t.slug = $3))
-        ORDER BY id
+        ORDER BY relevance, updated_at DESC NULLS LAST, id
         LIMIT $4 OFFSET $5
     """, author_id, keyword, tag.casefold() if tag else None, limit, skip)
     try:
@@ -174,6 +187,10 @@ async def insert_post(
     return new_id
 
 async def replace_post_tags(conn : asyncpg.Connection,tags_id:list[int],post_id:int):
+    """
+    替换某个帖子的标签,
+    先删除原有的标签, 再插入新的标签
+    """
     tags_id = list(set(tags_id))
     await conn.execute("""
         DELETE FROM post_tags WHERE post_id = $1""",
@@ -208,6 +225,9 @@ async def insert_tags(
 
 
 async def select_post_tags(conn: asyncpg.Connection, post_id: int) -> list[TagRecord]:
+    """
+    获得某个帖子的所有标签
+    """
     rows = await conn.fetch("""
         SELECT t.id, t.name, t.slug
         FROM tags t
@@ -221,6 +241,9 @@ async def select_post_tags(conn: asyncpg.Connection, post_id: int) -> list[TagRe
         raise PostRecordInvalid() from e
 
 async def select_latest_posts(conn: asyncpg.Connection, limit: int = 5) -> list[PostRecord]:
+    """
+    获取发布时间最近的帖子
+    """
     rows = await conn.fetch("""
         SELECT id, author_id, title, summary, status, published_at, updated_at,
         ARRAY(SELECT t.name FROM tags t JOIN post_tags pt ON t.id = pt.tag_id WHERE pt.post_id = p.id) AS tags
@@ -236,21 +259,28 @@ async def select_latest_posts(conn: asyncpg.Connection, limit: int = 5) -> list[
 
 async def select_related_posts(conn: asyncpg.Connection, 
                                post_id: int, limit: int = 5,
-                               tags : list[str]=[]) -> list[PostRecord]:
+                               ) -> list[PostRecord]:
+        """
+        获取与某个帖子相关的帖子,
+        相关的定义是: 有相同的tag
+        """
         
-        if not tags:
-            return []
         rows = await conn.fetch("""
             SELECT id, author_id, title, summary,status, published_at,updated_at,
-            ARRAY(SELECT t.name FROM tags t JOIN post_tags pt ON t.id = pt.tag_id WHERE pt.post_id = p.id) AS tags
+            ARRAY(SELECT t.name FROM tags t JOIN post_tags pt1 ON t.id = pt1.tag_id WHERE pt1.post_id = p.id) AS tags,
+            COUNT(DISTINCT pt2.tag_id) AS relevance
             FROM posts p
-            WHERE status = 'published' AND id != $1 AND EXISTS (
-                SELECT 1 FROM post_tags pt
-                JOIN tags t ON pt.tag_id = t.id
-                WHERE pt.post_id = p.id AND t.slug = ANY($2::text[])
+            JOIN post_tags pt2 ON p.id = pt2.post_id
+            WHERE status = 'published' 
+            AND id != $1 
+            AND pt2.tag_id IS NOT NULL 
+            AND pt2.tag_id IN (
+                SELECT pt.tag_id FROM post_tags pt WHERE pt.post_id = $1
             )
-            ORDER BY published_at DESC NULLS LAST, id DESC
-            LIMIT $3""", post_id, tags, limit)
+            GROUP BY p.id
+            HAVING COUNT(DISTINCT pt2.tag_id) > 0 
+            ORDER BY relevance, published_at DESC NULLS LAST, id DESC
+            LIMIT $2""", post_id, limit)
         try:
             return [PostRecord.model_validate(dict(row)) for row in rows]
         except ValidationError as e:
@@ -261,6 +291,12 @@ async def update_post(
     post_id: int,
     values: dict
 ) -> int:
+    """
+    更新某个帖子的内容,
+    只能更新自己的帖子,
+    values 是一个字典, 只包含需要更新的字段,
+    返回更新后的帖子ID
+    """
     sets = [f"{column} = ${i}" for i, column in enumerate(values, start=2)]
     sets.append("updated_at = GREATEST(updated_at + INTERVAL '1 microsecond', now())")
     return await conn.fetchval(f"""
@@ -274,6 +310,10 @@ async def update_post(
 
 
 async def delete_post(conn: asyncpg.Connection, post_id: int) -> None:
+    """
+    删除某个帖子,
+    只能删除自己的帖子   
+    """
     await conn.execute("""
         DELETE FROM posts WHERE id = $1""",
         post_id

@@ -17,7 +17,27 @@
     <span id="account-actions" class="account-actions"></span>
   </nav>
   <p id="account-error" class="error account-error" role="alert" hidden></p>
-  <main class="reading-page">
+  <main class="reading-layout">
+    <aside class="article-sidebar">
+      <section id="article-agent" hidden>
+        <h2>针对本文提问</h2>
+        <form id="agent-form" class="pure-form pure-form-stacked">
+          <textarea id="agent-message" rows="6" required></textarea>
+          <button id="agent-submit" class="pure-button pure-button-primary">提交问题</button>
+        </form>
+        <p id="agent-wait" role="status" hidden>正在等待回答…</p>
+        <p id="agent-error" class="error" role="alert" hidden></p>
+        <div id="agent-answer" class="markdown" aria-live="polite"></div>
+      </section>
+      <section id="related-section" hidden>
+        <h2>相关文章</h2>
+        <p id="related-wait" role="status">正在加载…</p>
+        <p id="related-error" class="error" role="alert" hidden></p>
+        <div id="related-posts"></div>
+      </section>
+
+    </aside>
+    <div class="reading-column">
     <p id="post-wait" role="status">正在加载文章…</p>
     <p id="post-error" class="error" role="alert" hidden></p>
     <div class="actions">
@@ -35,23 +55,7 @@
 
     <p id="export-status" role="status" hidden></p>
     <p id="export-error" class="error" role="alert" hidden></p>
-    <section id="related-section" hidden>
-      <h2>相关文章</h2>
-      <p id="related-wait" role="status">正在加载…</p>
-      <p id="related-error" class="error" role="alert" hidden></p>
-      <div id="related-posts"></div>
-    </section>
-    <section id="article-agent" hidden>
-      <h2>针对本文提问</h2>
-      <form id="agent-form" class="pure-form pure-form-stacked">
-        <label for="agent-message">问题</label>
-        <textarea id="agent-message" rows="4" required></textarea>
-        <button id="agent-submit" class="pure-button pure-button-primary">提交问题</button>
-      </form>
-      <p id="agent-wait" role="status" hidden>正在等待回答…</p>
-      <p id="agent-error" class="error" role="alert" hidden></p>
-      <div id="agent-answer" class="markdown" aria-live="polite"></div>
-    </section>
+    </div>
   </main>
   <script type="module" src="js/pages/post.js"></script>
 </body>

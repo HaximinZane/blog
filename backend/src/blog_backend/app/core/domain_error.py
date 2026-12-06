@@ -106,10 +106,10 @@ class AuthenticationFailed(DomainError):
 
 class SessionNotFound(DomainError):
     CODE = "SESSION_NOT_FOUND"
-    def __init__(self, session: str):
+    def __init__(self):
         super().__init__(
-            message=f"session {session} not found",
-            details={"session": session},
+            message=f"your session is not found",
+            details={}
         )
 
 class UserAlreadyExists(DomainError):
@@ -157,10 +157,10 @@ class AgentRuntimeError(DomainError):
 # 下面定义一些安全错误
 class CsrfRejected(DomainError):
     CODE = "CSRF_REJECTED"
-    def __init__(self, csrf_token:str|None = None):
+    def __init__(self):
         super().__init__(
-            message=f"csrf token {csrf_token} rejected",
-            details={"csrf token" : csrf_token}
+            message=f"csrf token rejected",
+            details={}
         )
 
 class InvalidContentType(DomainError):

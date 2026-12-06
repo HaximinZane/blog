@@ -36,7 +36,7 @@ async def select_auth_session(
         AND expires_at > clock_timestamp()
     """, session)
     if not row:
-        raise SessionNotFound(session)
+        raise SessionNotFound()
     return AuthSessionRecord.model_validate(dict(row))
 
 async def delete_auth_session(

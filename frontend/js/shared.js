@@ -31,10 +31,10 @@ export function summaryText(source) {
   return chars.length > 160 ? chars.slice(0, 160).join("") + "…" : text;
 }
 
-export function readId() {
+export function readId(label = "文章") {
   const raw = new URLSearchParams(location.search).get("id");
-  if (raw === null) throw new Error("缺少文章编号。");
-  if (!/^[1-9]\d*$/.test(raw) || !Number.isSafeInteger(Number(raw))) throw new Error("文章编号必须是正整数。");
+  if (raw === null) throw new Error(`缺少${label}编号。`);
+  if (!/^[1-9]\d*$/.test(raw) || !Number.isSafeInteger(Number(raw))) throw new Error(`${label}编号必须是正整数。`);
   return Number(raw);
 }
 
@@ -45,14 +45,23 @@ export function readListState() {
   if (!/^[1-9]\d*$/.test(raw) || !Number.isSafeInteger((page - 1) * PAGE_SIZE)) {
     throw new Error("页码必须是有效的正整数。");
   }
-  const keyword = params.get("keyword") ?? "";
-  if (Array.from(keyword).length > 100) throw new Error("关键词最多包含100个字符。");
-  return { page, keyword, tag: params.get("tag") ?? "" };
+  const type = params.get("type") ?? "posts";
+  if (!["posts", "authors"].includes(type)) throw new Error("搜索类型无效。");
+  const keyword = params.get(type === "authors" ? "username" : "keyword") ?? "";
+  if (Array.from(keyword).length > 100) throw new Error("搜索内容最多包含100个字符。");
+  return { page, keyword, tag: type === "authors" ? "" : params.get("tag") ?? "", type };
 }
 
 export function listUrl(filename, state) {
   const url = new URL(filename, location.href);
-  for (const name of ["keyword", "tag"]) if (state[name]) url.searchParams.set(name, state[name]);
+  if (state.type === "authors") {
+    if (state.keyword) url.searchParams.set("username", state.keyword);
+  } else {
+    for (const name of ["keyword", "tag"]) if (state[name]) url.searchParams.set(name, state[name]);
+  }
+  if (state.status !== undefined) url.searchParams.set("status", state.status);
+  if (state.id !== undefined) url.searchParams.set("id", state.id);
+  if (state.type === "authors") url.searchParams.set("type", "authors");
   if (state.page > 1) url.searchParams.set("page", state.page);
   return url.pathname + url.search;
 }
@@ -61,7 +70,7 @@ export function returnUrl(defaultPage = "index.html") {
   const raw = new URLSearchParams(location.search).get("return");
   if (raw === null) return new URL(defaultPage, location.href).pathname;
   const url = new URL(raw, location.href);
-  const allowed = [APP_ROOT.pathname, new URL("index.html", APP_ROOT).pathname, new URL("manage.html", APP_ROOT).pathname];
+  const allowed = [APP_ROOT.pathname, ...["index.html", "manage.html", "author.html"].map(name => new URL(name, APP_ROOT).pathname)];
   if (url.origin !== location.origin || !allowed.includes(url.pathname)) {
     throw new Error("返回列表的地址无效。");
   }
@@ -83,6 +92,12 @@ export function editorUrl(id, back) {
   return url.pathname + url.search;
 }
 
+export function authorUrl(id, user) {
+  const url = new URL(user?.id === id ? "manage.html" : "author.html", APP_ROOT);
+  if (user?.id !== id) url.searchParams.set("id", id);
+  return url.pathname + url.search;
+}
+
 export function link(text, href, className) {
   const node = element("a", text, className);
   node.href = href;
@@ -98,12 +113,14 @@ export async function authorNames(posts) {
   return new Map(entries);
 }
 
-export function postCard(post, names, back) {
+export function postCard(post, names, back, user) {
   const card = element("article", undefined, "post-card");
   card.dataset.postId = post.id;
   const heading = element("h3");
   heading.append(link(post.title, postUrl(post, back)));
-  card.append(heading, element("p", `编号：${post.id}　作者：${names.get(post.author_id)}　${STATUS_NAMES[post.status]}`, "metadata"));
+  const metadata = element("p", undefined, "metadata");
+  metadata.append(`编号：${post.id}　作者：`, link(names.get(post.author_id), authorUrl(post.author_id, user)), `　${STATUS_NAMES[post.status]}`);
+  card.append(heading, metadata);
   const summary = summaryText(post.summary);
   if (summary) card.append(element("p", summary, "summary"));
   if (post.tags.length) card.append(element("p", post.tags.join(" · "), "metadata"));
@@ -128,10 +145,27 @@ export function renderTitles(node, posts, back) {
 
 export async function initSearch(state, filename) {
   $("keyword").value = state.keyword;
-  $("clear-search").href = filename;
+  const typeSelect = $("search-type");
+  function searchType() {
+    return typeSelect ? typeSelect.value : "posts";
+  }
+  function updateType() {
+    if (!typeSelect) return;
+    $("tag-filter").hidden = searchType() === "authors";
+    $("search-button").disabled = searchType() === "authors" ? false : $("tag").disabled;
+    $("keyword").placeholder = searchType() === "authors" ? "请输入用户名" : "请输入关键词";
+    $("clear-search").href = listUrl(filename, { ...state, page: 1, keyword: "", tag: "", type: searchType() });
+  }
+  $("clear-search").href = listUrl(filename, { ...state, page: 1, keyword: "", tag: "" });
+  if (typeSelect) {
+    typeSelect.value = state.type;
+    typeSelect.addEventListener("change", updateType);
+    updateType();
+  }
   $("search-form").addEventListener("submit", event => {
     event.preventDefault();
-    location.href = listUrl(filename, { page: 1, keyword: $("keyword").value.trim(), tag: $("tag").value });
+    location.href = listUrl(filename, { ...state, page: 1, keyword: $("keyword").value.trim(),
+      tag: searchType() === "authors" ? "" : $("tag").value, type: searchType() });
   });
   try {
     const tags = await getTags();
@@ -155,10 +189,14 @@ export async function initSearch(state, filename) {
 
 export async function loadList(state, own, filename) {
   const data = await listPosts(state, own);
+  return renderPagination(data, state, filename) ? data : null;
+}
+
+export function renderPagination(data, state, filename) {
   const pages = Math.ceil(data.total / PAGE_SIZE);
   if (data.total > 0 && state.page > pages) {
     location.replace(listUrl(filename, { ...state, page: pages }));
-    return null;
+    return false;
   }
   const pagination = $("pagination");
   pagination.replaceChildren();
@@ -172,8 +210,9 @@ export async function loadList(state, own, filename) {
   }
   pagination.append(control("上一页", state.page - 1, state.page === 1 || pages === 0),
     element("span", `${pages === 0 ? 0 : state.page}/${pages}`, "page-number"),
-    control("下一页", state.page + 1, state.page >= pages), element("span", `共 ${data.total} 篇`, "metadata"));
-  return data;
+    control("下一页", state.page + 1, state.page >= pages),
+    element("span", `共 ${data.total} ${state.type === "authors" ? "位作者" : "篇"}`, "metadata"));
+  return true;
 }
 
 export function setupAgent(postId) {

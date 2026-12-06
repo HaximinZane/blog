@@ -44,6 +44,12 @@ async def main():
                 args["usernames"], args["prefix"],
             )
             print(json.dumps({"expired": True}))
+        elif args["action"] in ("activate", "deactivate"):
+            await conn.execute(
+                "UPDATE users SET is_active = $1 WHERE username = ANY($2::text[]) AND starts_with(username, $3)",
+                args["action"] == "activate", args["usernames"], args["prefix"],
+            )
+            print(json.dumps({"active": args["action"] == "activate"}))
         else:
             raise ValueError("未知的数据库验收操作")
     finally:
