@@ -1,5 +1,8 @@
-export const API_BASE = `${location.protocol}//${location.hostname}:8000`;
+const isDev = ["localhost", "127.0.0.1"].includes(location.hostname)
+         && !["", "80", "443"].includes(location.port);
+export const API_BASE = isDev ? `${location.protocol}//${location.hostname}:8000` : "";
 export const PAGE_SIZE = 10;
+
 
 export class RequestError extends Error {
   constructor(message, { status = 0, code = "", kind = "protocol", field = "", cause } = {}) {
@@ -88,7 +91,7 @@ function responseError(data, status, path) {
 }
 
 async function request(path, { method = "GET", params = {}, body, status = 200, csrf = false } = {}) {
-  const url = new URL(path, API_BASE);
+  const url = new URL(path, API_BASE || location.origin);
   for (const [name, value] of Object.entries(params)) {
     if (value !== undefined && value !== null && value !== "") url.searchParams.set(name, value);
   }
@@ -293,7 +296,7 @@ export async function exportMarkdown(id) {
 
 export async function askAgent(message, id) {
   const path = id === undefined ? "/api/v1/agent/text" : `/api/v1/agent/posts/${id}/ask`;
-  const data = await request(path, { method: "POST", params: { message } });
+  const data = await request(path, { method: "POST", body: message });
   let answer;
   if (id === undefined) {
     requireValue(typeof data === "string", "Agent 响应应当是文本字符串。");

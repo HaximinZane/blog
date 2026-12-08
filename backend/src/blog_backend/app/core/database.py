@@ -17,3 +17,6 @@ async def get_conn(request:Request):
     pool = request.app.state.pool
     async with pool.acquire() as conn:
         yield conn
+
+async def get_pool(request:Request):
+    return request.app.state.pool

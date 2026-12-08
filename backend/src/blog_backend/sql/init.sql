@@ -3,8 +3,9 @@ CREATE TABLE users(
     username VARCHAR(100) UNIQUE,
     email VARCHAR(100) NOT NULL UNIQUE,
     hash_password text NOT NULL,
-    role VARCHAR(10) CHECK (role in ('reader','author','admin')) NOT NULL,
-    is_active BOOLEAN NOT NULL DEFAULT TRUE
+    role VARCHAR(10) CHECK (role in ('author','admin')) NOT NULL,
+    is_active BOOLEAN NOT NULL DEFAULT TRUE,
+    create_at timestamptz NOT NULL DEFAULT now()
 );
 
 CREATE TABLE posts(
@@ -13,9 +14,9 @@ CREATE TABLE posts(
     title TEXT NOT NULL,
     content TEXT NOT NULL,
     summary TEXT,
-    status VARCHAR(10) NOT NULL
+    status TEXT NOT NULL
         CHECK ( status in ('draft','published','archived') )
-        DEFAULT 'draft',
+        DEFAULT 'published',
     published_at timestamptz,
     created_at timestamptz NOT NULL DEFAULT now(),
     updated_at timestamptz NOT NULL DEFAULT now()
@@ -44,3 +45,4 @@ CREATE TABLE auth_sessions(
 
 CREATE INDEX idx_auth_sessions_user_id ON auth_sessions(user_id);
 create index idx_auth_sessions_expires_at on auth_sessions(expires_at);
+CREATE INDEX idx_posts_updated_at ON posts(updated_at);

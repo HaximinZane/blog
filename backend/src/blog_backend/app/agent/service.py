@@ -3,7 +3,7 @@ from ..services.post_service import get_post_by_id
 from openai.types.responses import Response
 from pydantic import BaseModel
 from ..core.domain_error import AgentRuntimeError
-from asyncpg import Connection
+import asyncpg
 from fastapi.encoders import jsonable_encoder
 import json
 
@@ -85,10 +85,11 @@ async def init_prompt(user_prompt):
 # """
 #     yield response
     
-async def llm_read_post(conn: Connection,message:str,post_id:int):
+async def llm_read_post(pool: asyncpg.Pool,message:str,post_id:int):
 
     agent = client()
-    post = await get_post_by_id(conn,post_id)
+    async with pool.acquire() as conn:
+        post = await get_post_by_id(conn,post_id) # type: ignore
     if post.status != "published":
         raise AgentRuntimeError("该帖子未发布，无法使用AI助手")
     prompt = await init_prompt(message)

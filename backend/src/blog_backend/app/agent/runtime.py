@@ -24,7 +24,7 @@ async def init_prompt(user_prompt):
     ]
     return prompt
 
-async def run(prompt,conn:asyncpg.Connection):
+async def run(pool:asyncpg.Pool,prompt:str):
     """
     目前是一个手动两次 think，封装成一个 run 函数
     """
@@ -42,7 +42,8 @@ async def run(prompt,conn:asyncpg.Connection):
     # 下面开始真正函数调用
     for it in res.output : # type: ignore
         if it.type == "function_call":
-            tool_output = await manager.execute(conn,it.name,it.arguments)
+            async with pool.acquire() as conn:
+                tool_output = await manager.execute(conn,it.name,it.arguments) # type: ignore
             input_list.append(
                 {
                 "type" : "function_call_output",

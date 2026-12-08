@@ -1,8 +1,7 @@
 [project]
 name = "blog-backend"
 version = "0.1.0"
-description = "Add your description here"
-readme = "README.md"
+description = "There's the backend for my personal blog, which is my first backend prokject coding without any LLM"
 authors = [
     { name = "zhm", email = "zzz2552114@gmail.com" }
 ]
@@ -17,7 +16,6 @@ dependencies = [
     "pydantic-settings>=2.16.1",
     "pyjwt>=2.15.1",
     "pytest>=9.1.1",
-    "python-dotenv>=1.2.4",
 ]
 
 [project.scripts]

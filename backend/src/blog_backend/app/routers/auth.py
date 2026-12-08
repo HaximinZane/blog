@@ -79,13 +79,13 @@ async def logout_user(response: Response,
     response.delete_cookie(key="csrf_token")
 
 
-@router.post("/reset-password",
-            dependencies=[Depends(require_json_content_type)],
-            status_code=204)
-async def reset_password(reset: UserResetPassword,
-                         conn = Depends(get_conn)
-):
-    """
-    重置密码, 需要提供用户名和邮箱, 验证通过后修改密码
-    """
-    await auth_service.reset_password(conn, reset)
+# @router.post("/reset-password",
+#             dependencies=[Depends(require_json_content_type)],
+#             status_code=204)
+# async def reset_password(reset: UserResetPassword,
+#                          conn = Depends(get_conn)
+# ):
+#     """
+#     重置密码, 需要提供用户名和邮箱, 验证通过后修改密码
+#     """
+#     await auth_service.reset_password(conn, reset)

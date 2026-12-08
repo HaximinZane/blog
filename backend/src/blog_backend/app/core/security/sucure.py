@@ -4,7 +4,7 @@ from email.message import Message
 
 from ..config import Settings, get_settings
 from ...services.auth_service import load_login_session
-from ..database import get_conn
+from ..database import get_conn, get_pool
 
 from ..domain_error import *
 from ...models.output.auth import *
@@ -17,6 +17,8 @@ async def require_trusted_origin(request: Request,
     """
     检查请求的 origin 是否在可信列表中
     """
+    if request.method == "OPTIONS" or request.method == "GET":
+        return request
     origin = request.headers.get("Origin")
     if origin not in settings.trusted_origins:
         raise OriginNotTrusted(origin)
@@ -31,11 +33,8 @@ async def get_current_session(request: Annotated[Request, Depends(require_truste
     if not session:
         raise SessionNotFound()
     pool = request.app.state.pool
-    conn = await pool.acquire()
-    try:
+    async with pool.acquire() as conn:
         return await load_login_session(conn, session)
-    finally:
-        await conn.close()
 
 async def require_csrf_token(request: Annotated[Request, Depends(require_trusted_origin)], 
                              auth: Annotated[AuthSessionRecord, Depends(get_current_session)]) -> AuthSessionRecord:
@@ -52,12 +51,13 @@ async def require_csrf_token(request: Annotated[Request, Depends(require_trusted
 
 async def get_current_user(
                            auth: Annotated[AuthSessionRecord, Depends(get_current_session)],
-                           conn=Depends(get_conn)
+                           pool = Depends(get_pool)
 ) -> UserRecord:
     """
     获取当前请求的用户
     """
-    user =  await select_user_by_id(conn,auth.user_id)
+    async with pool.acquire() as conn:
+        user =  await select_user_by_id(conn,auth.user_id)
     if not user.is_active:
         raise UserInactive(user.id)
     return user
